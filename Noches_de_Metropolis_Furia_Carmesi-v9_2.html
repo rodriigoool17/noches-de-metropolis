@@ -1,0 +1,3785 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#071630">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Metrópolis FC">
+<link id="pwaManifestLink" rel="manifest">
+<title>Noches de Metrópolis: Furia Carmesí — Edición Protegida v9</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  html, body {
+    width: 100%;
+    height: 100%;
+    min-height: 100vh;
+    background-color: #030812;
+    overflow: hidden;
+    font-family: 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
+    color: #eef6ff;
+  }
+  #gameCanvas {
+    position: fixed;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+    touch-action: none;
+  }
+  #lowHpVignette {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 6;
+    opacity: 0;
+    background: radial-gradient(circle at 50% 50%, rgba(255, 20, 60, 0) 52%, rgba(255, 20, 60, 0.38) 100%);
+    transition: opacity 0.2s ease;
+  }
+  #hud {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    padding: 12px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    pointer-events: none;
+    z-index: 10;
+    gap: 10px;
+  }
+  .hud-panel {
+    background: rgba(7, 17, 36, 0.82);
+    border: 1px solid rgba(72, 165, 255, 0.38);
+    box-shadow: 0 0 18px rgba(24, 118, 255, 0.22), inset 0 0 12px rgba(24, 118, 255, 0.08);
+    backdrop-filter: blur(6px);
+    border-radius: 10px;
+    padding: 9px 13px;
+  }
+  .hud-left {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-width: 205px;
+  }
+  .bar-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.7px;
+    text-transform: uppercase;
+    margin-bottom: 3px;
+  }
+  .bar-track {
+    width: 100%;
+    height: 9px;
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 999px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+  }
+  .bar-fill {
+    height: 100%;
+    width: 100%;
+    transition: width 0.08s linear;
+    border-radius: 999px;
+  }
+  #hpFill {
+    background: linear-gradient(90deg, #ff2647, #ff6b81);
+    box-shadow: 0 0 10px rgba(255, 45, 78, 0.7);
+  }
+  #spdFill {
+    background: linear-gradient(90deg, #1677ff, #5ce1e6);
+    box-shadow: 0 0 10px rgba(66, 200, 255, 0.7);
+  }
+  #frcFill {
+    background: linear-gradient(90deg, #ff7b00, #ffd000);
+    box-shadow: 0 0 10px rgba(255, 170, 0, 0.7);
+  }
+  .hud-center {
+    text-align: center;
+    min-width: 165px;
+  }
+  .wave-badge {
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 1.4px;
+    color: #7cc4ff;
+    text-transform: uppercase;
+    text-shadow: 0 0 10px rgba(64, 158, 255, 0.65);
+  }
+  .score-value {
+    font-size: 24px;
+    font-weight: 900;
+    line-height: 1.1;
+    color: #ffffff;
+    text-shadow: 0 0 14px rgba(102, 187, 255, 0.55);
+  }
+  .cash-hud {
+    font-size: 12px;
+    font-weight: 900;
+    color: #4ade80;
+    margin-top: 2px;
+    text-shadow: 0 0 8px rgba(74, 222, 128, 0.45);
+  }
+  .combo-value {
+    font-size: 11px;
+    font-weight: 800;
+    color: #ff4d6d;
+    letter-spacing: 0.7px;
+    min-height: 15px;
+  }
+  #bossBarWrap {
+    position: fixed;
+    top: 90px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(440px, 86vw);
+    background: rgba(18, 10, 24, 0.92);
+    border: 1px solid rgba(255, 65, 105, 0.75);
+    box-shadow: 0 0 22px rgba(255, 42, 85, 0.35);
+    border-radius: 10px;
+    padding: 7px 12px;
+    z-index: 10;
+    display: none;
+  }
+  #bossBarWrap.visible {
+    display: block;
+  }
+  .boss-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    color: #ff9eb2;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+  #bossHpTrack {
+    width: 100%;
+    height: 9px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  #bossHpFill {
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, #e11d48, #f59e0b);
+    transition: width 0.08s linear;
+  }
+  .hud-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    pointer-events: auto;
+  }
+  .icon-btn {
+    background: rgba(9, 22, 46, 0.88);
+    border: 1px solid rgba(90, 175, 255, 0.42);
+    color: #d8eeff;
+    border-radius: 8px;
+    padding: 8px 11px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.1s, background 0.15s, border-color 0.15s;
+  }
+  .icon-btn:hover {
+    background: rgba(22, 52, 105, 0.94);
+    border-color: #7cc4ff;
+  }
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(circle at 50% 30%, rgba(18, 52, 112, 0.78), rgba(3, 8, 18, 0.92));
+    backdrop-filter: blur(5px);
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    z-index: 25;
+    padding: 18px 16px 34px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .overlay.hidden {
+    display: none !important;
+  }
+  .modal-card {
+    max-width: 680px;
+    width: 100%;
+    max-height: 84vh;
+    margin: auto;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    background: linear-gradient(165deg, rgba(10, 24, 52, 0.96), rgba(4, 11, 24, 0.98));
+    border: 1px solid rgba(92, 178, 255, 0.5);
+    box-shadow: 0 0 48px rgba(20, 110, 255, 0.34), inset 0 0 24px rgba(56, 165, 255, 0.12);
+    border-radius: 18px;
+    padding: 22px 20px 26px;
+    text-align: center;
+    position: relative;
+  }
+  .cover-hero-banner {
+    position: relative;
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid rgba(110, 195, 255, 0.45);
+    margin-bottom: 16px;
+    background: #050d1d;
+  }
+  #coverArtCanvas {
+    width: 100%;
+    height: 190px;
+    display: block;
+  }
+  .cover-caption-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(4, 10, 22, 0.15) 0%, rgba(4, 10, 22, 0.88) 100%);
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    padding: 14px;
+  }
+  .safe-pill-row {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .safe-pill {
+    font-size: 11px;
+    font-weight: 800;
+    padding: 4px 11px;
+    border-radius: 999px;
+    background: rgba(16, 185, 129, 0.16);
+    border: 1px solid rgba(52, 211, 153, 0.55);
+    color: #6ee7b7;
+    letter-spacing: 0.5px;
+  }
+  .safe-pill.blue {
+    background: rgba(56, 189, 248, 0.16);
+    border-color: rgba(125, 211, 252, 0.55);
+    color: #7dd3fc;
+  }
+  .modal-topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: sticky;
+    top: -22px;
+    z-index: 4;
+    padding: 6px 0 10px;
+    margin-bottom: 8px;
+    background: linear-gradient(180deg, rgba(10, 24, 52, 0.98) 78%, rgba(10, 24, 52, 0));
+  }
+  .back-btn {
+    background: rgba(14, 34, 72, 0.95);
+    color: #e6f4ff;
+    border: 1px solid rgba(110, 195, 255, 0.65);
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .back-btn:hover {
+    background: rgba(25, 62, 126, 0.98);
+    border-color: #8fd3ff;
+  }
+  .wallet-tag {
+    background: rgba(16, 185, 129, 0.18);
+    border: 1px solid rgba(74, 222, 128, 0.6);
+    color: #86efac;
+    border-radius: 999px;
+    padding: 6px 13px;
+    font-size: 12px;
+    font-weight: 900;
+  }
+  .lobby-creator-corner {
+    position: absolute;
+    top: 10px;
+    right: 14px;
+    font-size: 11px;
+    font-weight: 800;
+    color: #93c5fd;
+    background: rgba(7, 19, 44, 0.88);
+    border: 1px solid rgba(96, 165, 250, 0.45);
+    border-radius: 999px;
+    padding: 3px 10px;
+    z-index: 6;
+    letter-spacing: 0.3px;
+  }
+  .lobby-card {
+    border-color: rgba(96, 192, 255, 0.65);
+    box-shadow: 0 0 55px rgba(25, 120, 255, 0.42), 0 0 26px rgba(255, 36, 73, 0.22);
+  }
+  .lobby-stage {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    background: radial-gradient(circle at 50% 40%, rgba(34, 108, 215, 0.32), rgba(5, 13, 30, 0.92));
+    border: 1px solid rgba(110, 195, 255, 0.35);
+    border-radius: 14px;
+    padding: 14px 16px;
+    margin: 12px 0 16px;
+  }
+  #lobbyPreviewCanvas {
+    width: 116px;
+    height: 128px;
+    border-radius: 12px;
+    background: radial-gradient(circle at 50% 45%, rgba(56, 165, 255, 0.32), rgba(4, 10, 22, 0.95));
+    border: 1px solid rgba(110, 195, 255, 0.42);
+    flex-shrink: 0;
+  }
+  .lobby-hero-info {
+    text-align: left;
+    flex: 1;
+  }
+  .lobby-equipped-label {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: #5ce1e6;
+    margin-bottom: 3px;
+  }
+  .lobby-equipped-name {
+    font-size: 18px;
+    font-weight: 900;
+    color: #ffffff;
+    margin-bottom: 4px;
+  }
+  .lobby-equipped-desc {
+    font-size: 12px;
+    color: #b4d1ec;
+    line-height: 1.38;
+    margin-bottom: 9px;
+  }
+  .lobby-mini-stats {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .mini-stat {
+    background: rgba(8, 20, 44, 0.9);
+    border: 1px solid rgba(88, 172, 255, 0.28);
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-size: 11px;
+    color: #9bc0e2;
+  }
+  .mini-stat strong {
+    color: #ffffff;
+    font-size: 12px;
+    margin-left: 4px;
+  }
+  .mini-stat.cash strong {
+    color: #4ade80;
+  }
+  .lobby-menu-buttons {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 11px;
+    margin-bottom: 14px;
+  }
+  .lobby-btn {
+    border: 1px solid rgba(105, 190, 255, 0.5);
+    border-radius: 12px;
+    padding: 14px 10px;
+    font-size: 15px;
+    font-weight: 900;
+    letter-spacing: 1.1px;
+    text-transform: uppercase;
+    cursor: pointer;
+    color: #ffffff;
+    transition: transform 0.13s, filter 0.16s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    position: relative;
+  }
+  .lobby-btn span.btn-sub {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    opacity: 0.9;
+  }
+  .lobby-btn:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.12);
+  }
+  .btn-play-main {
+    background: linear-gradient(135deg, #ff2449, #1b6dff);
+    box-shadow: 0 0 24px rgba(255, 42, 85, 0.4), 0 0 18px rgba(27, 109, 255, 0.35);
+  }
+  .btn-skins-main {
+    background: linear-gradient(135deg, #0f356e, #1967d2);
+  }
+  .btn-achievements-main {
+    background: linear-gradient(135deg, #163768, #0e7490);
+  }
+  .skins-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .skin-card {
+    background: rgba(12, 28, 60, 0.9);
+    border: 1px solid rgba(88, 172, 255, 0.3);
+    border-radius: 12px;
+    padding: 12px 11px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+  .skin-card.equipped {
+    border-color: #5ce1e6;
+    box-shadow: 0 0 20px rgba(92, 225, 230, 0.28);
+  }
+  .skin-badge-free {
+    font-size: 10px;
+    font-weight: 900;
+    color: #4ade80;
+    background: rgba(74, 222, 128, 0.15);
+    border: 1px solid rgba(74, 222, 128, 0.45);
+    border-radius: 999px;
+    padding: 2px 8px;
+    margin-bottom: 6px;
+  }
+  .skin-badge-price {
+    font-size: 10px;
+    font-weight: 900;
+    color: #fde047;
+    background: rgba(250, 204, 21, 0.15);
+    border: 1px solid rgba(250, 204, 21, 0.45);
+    border-radius: 999px;
+    padding: 2px 8px;
+    margin-bottom: 6px;
+  }
+  .skin-preview-canvas {
+    width: 88px;
+    height: 98px;
+    border-radius: 10px;
+    background: radial-gradient(circle at 50% 45%, rgba(40, 120, 230, 0.24), rgba(4, 10, 22, 0.94));
+    border: 1px solid rgba(95, 185, 255, 0.28);
+    margin-bottom: 8px;
+  }
+  .skin-title {
+    font-size: 13px;
+    font-weight: 800;
+    color: #ffffff;
+    margin-bottom: 4px;
+  }
+  .skin-desc {
+    font-size: 11px;
+    color: #a4c4e4;
+    line-height: 1.35;
+    margin-bottom: 10px;
+    flex: 1;
+  }
+  .skin-action-btn {
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: none;
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    background: linear-gradient(90deg, #1b6dff, #00b4ff);
+    color: #fff;
+  }
+  .skin-action-btn.buy-btn {
+    background: linear-gradient(90deg, #16a34a, #22c55e);
+    color: #05130a;
+  }
+  .skin-action-btn.equipped-btn {
+    background: rgba(92, 225, 230, 0.2);
+    border: 1px solid #5ce1e6;
+    color: #8bf3f7;
+    cursor: default;
+  }
+  .skin-action-btn.locked-btn {
+    background: rgba(255, 190, 59, 0.14);
+    border: 1px solid rgba(255, 190, 59, 0.45);
+    color: #ffd166;
+    cursor: not-allowed;
+  }
+  .achievements-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 16px;
+    text-align: left;
+  }
+  .ach-card {
+    background: rgba(12, 29, 62, 0.9);
+    border: 1px solid rgba(92, 178, 255, 0.3);
+    border-radius: 12px;
+    padding: 12px 14px;
+  }
+  .ach-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 4px;
+    flex-wrap: wrap;
+  }
+  .ach-title {
+    font-size: 13px;
+    font-weight: 900;
+    color: #ffffff;
+  }
+  .ach-reward {
+    font-size: 11px;
+    font-weight: 800;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(255, 190, 59, 0.16);
+    border: 1px solid rgba(255, 190, 59, 0.45);
+    color: #ffd166;
+  }
+  .ach-reward.done {
+    background: rgba(92, 225, 230, 0.16);
+    border-color: rgba(92, 225, 230, 0.5);
+    color: #7ef9ff;
+  }
+  .ach-desc {
+    font-size: 12px;
+    color: #b2d0ec;
+    margin-bottom: 8px;
+  }
+  .ach-progress-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .ach-track {
+    flex: 1;
+    height: 10px;
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .ach-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #ff2a55, #ffbe3b);
+    border-radius: 999px;
+  }
+  .ach-count {
+    font-size: 11px;
+    font-weight: 800;
+    color: #e6f3ff;
+    min-width: 72px;
+    text-align: right;
+  }
+  .primary-btn {
+    background: linear-gradient(90deg, #1b6dff, #00b4ff);
+    color: #ffffff;
+    border: none;
+    border-radius: 10px;
+    padding: 12px 24px;
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: 0 0 22px rgba(24, 144, 255, 0.55);
+  }
+  .secondary-btn {
+    background: rgba(15, 36, 74, 0.92);
+    color: #d6ecff;
+    border: 1px solid rgba(95, 185, 255, 0.48);
+    border-radius: 10px;
+    padding: 10px 18px;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .btn-group-row {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .modal-kicker {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #ff4766;
+    margin-bottom: 5px;
+  }
+  .modal-title {
+    font-size: 25px;
+    font-weight: 900;
+    line-height: 1.15;
+    margin-bottom: 8px;
+    color: #ffffff;
+    text-shadow: 0 0 18px rgba(88, 178, 255, 0.65);
+  }
+  .modal-sub {
+    font-size: 13px;
+    color: #b7d2eb;
+    line-height: 1.45;
+    margin-bottom: 14px;
+  }
+  .powers-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 14px;
+    text-align: left;
+  }
+  .power-box {
+    background: rgba(14, 33, 68, 0.85);
+    border: 1px solid rgba(88, 172, 255, 0.28);
+    border-radius: 10px;
+    padding: 10px;
+  }
+  .upgrade-choice {
+    cursor: pointer;
+  }
+  .upgrade-choice:hover {
+    border-color: #7cc4ff;
+    background: rgba(22, 50, 98, 0.95);
+  }
+  .power-name {
+    font-size: 12px;
+    font-weight: 800;
+    margin-bottom: 4px;
+  }
+  .p-laser { color: #ff5977; }
+  .p-speed { color: #5ce1e6; }
+  .p-force { color: #ffbe3b; }
+  .power-desc {
+    font-size: 11px;
+    color: #a9c5e0;
+    line-height: 1.35;
+  }
+  .controls-note {
+    font-size: 12px;
+    color: #96bce0;
+    background: rgba(255, 255, 255, 0.04);
+    border-radius: 8px;
+    padding: 9px 12px;
+    line-height: 1.42;
+    margin-bottom: 12px;
+  }
+  .stats-row {
+    display: flex;
+    justify-content: space-around;
+    background: rgba(12, 29, 60, 0.82);
+    border-radius: 10px;
+    padding: 12px;
+    margin-bottom: 16px;
+    border: 1px solid rgba(88, 172, 255, 0.24);
+  }
+  .stat-item strong {
+    display: block;
+    font-size: 19px;
+    color: #fff;
+  }
+  .stat-item span {
+    font-size: 11px;
+    color: #96b8d8;
+    text-transform: uppercase;
+  }
+  .tiktok-card {
+    background: linear-gradient(135deg, rgba(255, 36, 73, 0.15), rgba(20, 184, 166, 0.15));
+    border: 1px solid rgba(255, 75, 110, 0.45);
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-bottom: 14px;
+    text-align: left;
+  }
+  .tiktok-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 5px;
+  }
+  .tiktok-handle {
+    font-size: 13px;
+    font-weight: 900;
+    color: #ffffff;
+  }
+  .tiktok-pill {
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(255, 36, 73, 0.22);
+    border: 1px solid rgba(255, 90, 125, 0.6);
+    color: #ff9eb2;
+  }
+  .tiktok-pill.unlocked {
+    background: rgba(92, 225, 230, 0.2);
+    border-color: #5ce1e6;
+    color: #8bf3f7;
+  }
+  .tiktok-copy {
+    font-size: 12px;
+    color: #c7def5;
+    line-height: 1.38;
+    margin-bottom: 9px;
+  }
+  .tiktok-follow-btn {
+    background: linear-gradient(90deg, #ff1744, #00e5ff);
+    color: #061021;
+    border: none;
+    border-radius: 9px;
+    padding: 9px 14px;
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .app-install-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    background: rgba(11, 28, 58, 0.88);
+    border: 1px solid rgba(92, 225, 230, 0.35);
+    border-radius: 12px;
+    padding: 10px 13px;
+    margin-bottom: 12px;
+    text-align: left;
+  }
+  .app-install-text strong {
+    display: block;
+    font-size: 12px;
+    color: #ffffff;
+  }
+  .app-install-text span {
+    font-size: 11px;
+    color: #9fc4e6;
+  }
+  .install-app-btn {
+    background: linear-gradient(90deg, #0ea5e9, #22c55e);
+    color: #04101d;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 11px;
+    font-weight: 900;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  #touchControls {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 15;
+    display: none;
+    touch-action: none;
+  }
+  body.is-touch #touchControls {
+    display: block;
+  }
+  #joystickZone {
+    position: absolute;
+    left: 20px;
+    bottom: 20px;
+    width: 124px;
+    height: 124px;
+    border-radius: 50%;
+    background: rgba(10, 28, 60, 0.48);
+    border: 2px solid rgba(96, 182, 255, 0.42);
+    pointer-events: auto;
+    touch-action: none;
+  }
+  #joystickKnob {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 50px;
+    height: 50px;
+    margin-left: -25px;
+    margin-top: -25px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #8fd3ff, #1d78ff);
+    pointer-events: none;
+  }
+  #actionButtons {
+    position: absolute;
+    right: 20px;
+    bottom: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    pointer-events: auto;
+    touch-action: none;
+  }
+  .touch-action-row {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+  }
+  .touch-btn {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.35);
+    background: rgba(10, 25, 52, 0.78);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+  @media (max-width: 640px) {
+    .hud-left { min-width: 140px; padding: 8px 10px; }
+    .score-value { font-size: 20px; }
+    .powers-grid, .skins-grid, .lobby-menu-buttons { grid-template-columns: 1fr; }
+    .lobby-stage { flex-direction: column; text-align: center; }
+    .lobby-hero-info { text-align: center; }
+    .lobby-mini-stats { justify-content: center; }
+    .modal-title { font-size: 21px; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="gameCanvas"></canvas>
+<div id="lowHpVignette"></div>
+
+<div id="hud" style="visibility:hidden;">
+  <div class="hud-left hud-panel">
+    <div>
+      <div class="bar-label"><span>Salud</span><span id="hpText">100/100</span></div>
+      <div class="bar-track"><div id="hpFill" class="bar-fill"></div></div>
+    </div>
+    <div>
+      <div class="bar-label"><span>Super Velocidad [Shift]</span><span id="spdText">100%</span></div>
+      <div class="bar-track"><div id="spdFill" class="bar-fill"></div></div>
+    </div>
+    <div>
+      <div class="bar-label"><span>Super Fuerza [E / Clic Der]</span><span id="frcText">100%</span></div>
+      <div class="bar-track"><div id="frcFill" class="bar-fill"></div></div>
+    </div>
+  </div>
+
+  <div class="hud-center hud-panel">
+    <div id="waveText" class="wave-badge">Oleada 1</div>
+    <div id="scoreText" class="score-value">0</div>
+    <div id="cashHudText" class="cash-hud">$0</div>
+    <div id="comboText" class="combo-value"></div>
+  </div>
+
+  <div class="hud-right">
+    <button id="soundToggle" class="icon-btn" type="button">SFX: ON</button>
+    <button id="pauseBtn" class="icon-btn" type="button">Pausa</button>
+  </div>
+</div>
+
+<div id="bossBarWrap">
+  <div class="boss-label"><span id="bossName">Villano Calvo de LuthorCorp</span><span id="bossHpText">100%</span></div>
+  <div id="bossHpTrack"><div id="bossHpFill"></div></div>
+</div>
+
+<div id="touchControls">
+  <div id="joystickZone"><div id="joystickKnob"></div></div>
+  <div id="actionButtons">
+    <div class="touch-action-row">
+      <button id="btnSpeed" class="touch-btn" type="button">VELOCIDAD</button>
+      <button id="btnForce" class="touch-btn" type="button">FUERZA</button>
+    </div>
+    <div class="touch-action-row">
+      <button id="btnLaser" class="touch-btn" type="button" style="width:78px;height:78px;">LÁSER</button>
+    </div>
+  </div>
+</div>
+
+<!-- PORTADA PRINCIPAL DEL JUEGO -->
+<div id="coverOverlay" class="overlay">
+  <div class="modal-card lobby-card">
+    <div class="cover-hero-banner">
+      <canvas id="coverArtCanvas" width="640" height="190"></canvas>
+      <div class="cover-caption-overlay">
+        <div class="modal-kicker" style="color:#ffd166;margin-bottom:2px;">Portada Oficial • Edición App</div>
+        <div style="font-size:22px;font-weight:900;color:#fff;text-shadow:0 2px 14px rgba(0,0,0,0.85);">NOCHES DE METRÓPOLIS: FURIA CARMESÍ</div>
+      </div>
+    </div>
+
+    <div class="safe-pill-row">
+      <span class="safe-pill">✓ 100% Seguro Sin Virus</span>
+      <span class="safe-pill">✓ Cero Anuncios</span>
+      <span class="safe-pill blue">✓ Guardado Automático</span>
+    </div>
+
+    <p class="modal-sub">
+      Enfréntate a las criaturas de meteorito y al <strong>Villano Calvo</strong> al final de cada oleada. Recolecta dinero en las partidas para desbloquear trajes de Clark y entra a la Lobby épica.
+    </p>
+
+    <div class="btn-group-row" style="margin-bottom:14px;">
+      <button id="enterLobbyBtn" class="primary-btn" type="button" style="padding:14px 32px;font-size:15px;">Entrar a la Lobby</button>
+      <button id="quickPlayFromCoverBtn" class="secondary-btn" type="button" style="padding:14px 20px;">Jugar Directo</button>
+    </div>
+
+    <div class="app-install-bar">
+      <div class="app-install-text">
+        <strong>Descargar / Instalar como Aplicación</strong>
+        <span>Guarda este archivo (.html) o instala la app en tu dispositivo y compártela con quien quieras.</span>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button id="installAppBtnCover" class="install-app-btn" type="button">Instalar App</button>
+        <button id="downloadAppBtnCover" class="secondary-btn" type="button" style="padding:8px 12px;font-size:11px;">Descargar App</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- LOBBY ÉPICA -->
+<div id="startOverlay" class="overlay hidden">
+  <div class="modal-card lobby-card">
+    <div class="lobby-creator-corner">creado por rodrigoelmasguapo:P</div>
+    <div class="modal-topbar">
+      <button id="backToCoverBtn" class="back-btn" type="button">← Portada</button>
+      <div id="lobbyWalletBadge" class="wallet-tag">$0</div>
+    </div>
+
+    <div class="safe-pill-row">
+      <span class="safe-pill">✓ Sin Virus • Sin Anuncios</span>
+      <span class="safe-pill blue">✓ Villano Calvo Cada Oleada</span>
+    </div>
+
+    <h1 class="modal-title">Lobby de Metrópolis</h1>
+    <p class="modal-sub">
+      Administra tu dinero recolectado, equipa tus trajes de Clark y prepárate contra el Villano Calvo que aparece al cerrar cada oleada.
+    </p>
+
+    <div class="lobby-stage">
+      <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+        <canvas id="lobbyPreviewCanvas" width="116" height="128"></canvas>
+        <div id="lobbySceneCaption" style="font-size:10px;font-weight:800;color:#7dd3fc;letter-spacing:0.4px;">Escena: Clark Traje de Gala</div>
+      </div>
+      <div class="lobby-hero-info">
+        <div class="lobby-equipped-label">Skin Equipada</div>
+        <div id="lobbySkinName" class="lobby-equipped-name">Clark con Traje de Gala</div>
+        <div id="lobbySkinDesc" class="lobby-equipped-desc">Esmoquin negro de gala, camisa blanca, moño negro y rosa blanca en la solapa.</div>
+        <div class="lobby-mini-stats">
+          <div class="mini-stat cash">Dinero:<strong id="lobbyCash">$0</strong></div>
+          <div class="mini-stat">Récord:<strong id="lobbyBestScore">0</strong></div>
+          <div class="mini-stat">Meteoritos:<strong id="lobbyTotalKills">0</strong></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tiktok-card">
+      <div class="tiktok-header">
+        <div class="tiktok-handle">TikTok: @rodrigol177</div>
+        <div id="lobbyTiktokBadge" class="tiktok-pill">Skin "S" Roja</div>
+      </div>
+      <div class="tiktok-copy">
+        Sigue <strong>@rodrigol177</strong> en TikTok para desbloquear al instante la skin <strong>Maizal "S" Carmesí</strong> (torso con "S" roja, bóxer azul y botas marrones).
+      </div>
+      <a id="lobbyFollowTiktokBtn" class="tiktok-follow-btn" href="https://www.tiktok.com/@rodrigol177?_r=1&_t=ZS-9C2CIOHLaAm" target="_blank" rel="noopener noreferrer">
+        ▶ Seguir en TikTok y Desbloquear
+      </a>
+    </div>
+
+    <div class="lobby-menu-buttons">
+      <button id="playBtn" class="lobby-btn btn-play-main" type="button">
+        <span>JUGAR</span>
+        <span class="btn-sub">Iniciar Misión</span>
+      </button>
+      <button id="skinsBtn" class="lobby-btn btn-skins-main" type="button">
+        <span>SKINS</span>
+        <span class="btn-sub">Trajes de Clark</span>
+      </button>
+      <button id="achievementsBtn" class="lobby-btn btn-achievements-main" type="button">
+        <span>LOGROS</span>
+        <span class="btn-sub">Progreso</span>
+      </button>
+    </div>
+
+    <div class="app-install-bar">
+      <div class="app-install-text">
+        <strong>Compartir y Descargar Aplicación</strong>
+        <span>Descarga la versión actualizada como app lista para compartir sin anuncios ni riesgos.</span>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button id="installAppBtnLobby" class="install-app-btn" type="button">Instalar App</button>
+        <button id="downloadAppBtnLobby" class="secondary-btn" type="button" style="padding:8px 12px;font-size:11px;">Descargar App</button>
+      </div>
+    </div>
+
+    <div class="controls-note">
+      <strong>PC:</strong> Mover <strong>WASD / Flechas</strong> • Láser <strong>Clic Izq / Espacio</strong> • Velocidad <strong>Shift</strong> • Fuerza <strong>Clic Der / E</strong>.<br>
+      <strong>Móvil:</strong> Joystick izquierdo y botones táctiles a la derecha.
+    </div>
+  </div>
+</div>
+
+<!-- PREPARACIÓN DE JUGAR -->
+<div id="playPrepOverlay" class="overlay hidden">
+  <div class="modal-card">
+    <div class="modal-topbar">
+      <button id="backFromPlayBtn" class="back-btn" type="button">← Volver atrás</button>
+      <div id="prepWalletBadge" class="wallet-tag">$0</div>
+    </div>
+    <div class="modal-kicker">Despliegue Nocturno</div>
+    <h2 class="modal-title">Listo para la Patrulla</h2>
+    <p class="modal-sub">
+      Al completar las oleadas aparecerá el <strong>Villano Calvo</strong>. Recoge los billetes/monedas que sueltan para comprar skins en la tienda.
+    </p>
+    <div class="powers-grid">
+      <div class="power-box">
+        <div class="power-name p-laser">Rayo Láser</div>
+        <div class="power-desc">Haz carmesí continuo contra criaturas de roca y el Villano Calvo.</div>
+      </div>
+      <div class="power-box">
+        <div class="power-name p-speed">Super Velocidad</div>
+        <div class="power-desc">Carrera ultrarrápida con estelas y embestida defensiva.</div>
+      </div>
+      <div class="power-box">
+        <div class="power-name p-force">Super Fuerza</div>
+        <div class="power-desc">Onda sísmica que rompe rocas y desvía proyectiles.</div>
+      </div>
+    </div>
+    <div class="controls-note">
+      Skin actual: <strong id="prepSkinLabel">Clark con Traje de Gala</strong> • Récord: <strong id="prepBestLabel">0</strong>
+    </div>
+    <div class="btn-group-row">
+      <button id="launchBattleBtn" class="primary-btn" type="button">Iniciar Oleada</button>
+      <button id="backFromPlaySecondaryBtn" class="secondary-btn" type="button">← Volver atrás</button>
+    </div>
+  </div>
+</div>
+
+<!-- ARMARIO DE SKINS (CON SKIN GRATIS DE CLARK CON TRAJE + COMPRA CON DINERO) -->
+<div id="skinsOverlay" class="overlay hidden">
+  <div class="modal-card">
+    <div class="modal-topbar">
+      <button id="backFromSkinsTopBtn" class="back-btn" type="button">← Volver atrás</button>
+      <div id="skinsWalletBadge" class="wallet-tag">$0</div>
+    </div>
+    <div class="modal-kicker">Trajes de Clark y Metrópolis</div>
+    <h2 class="modal-title">Armario y Tienda de Skins</h2>
+    <p class="modal-sub">
+      <strong>Clark con Traje de Gala</strong> viene <strong>GRATIS</strong> desde el inicio. Usa el dinero recolectado en partida para desbloquear las demás skins.
+    </p>
+    <div id="skinsGrid" class="skins-grid"></div>
+    <div class="btn-group-row">
+      <button id="closeSkinsBtn" class="secondary-btn" type="button">← Volver atrás</button>
+    </div>
+  </div>
+</div>
+
+<!-- LOGROS -->
+<div id="achievementsOverlay" class="overlay hidden">
+  <div class="modal-card">
+    <div class="modal-topbar">
+      <button id="backFromAchTopBtn" class="back-btn" type="button">← Volver atrás</button>
+      <div id="achWalletBadge" class="wallet-tag">$0</div>
+    </div>
+    <div class="modal-kicker">Progreso Guardado</div>
+    <h2 class="modal-title">Logros de Metrópolis</h2>
+    <p class="modal-sub">Todo tu dinero, récords, oleadas y skins se guardan automáticamente en tu dispositivo.</p>
+    <div id="achievementsList" class="achievements-list"></div>
+    <div class="btn-group-row">
+      <button id="closeAchievementsBtn" class="secondary-btn" type="button">← Volver atrás</button>
+    </div>
+  </div>
+</div>
+
+<!-- MEJORAS ENTRE OLEADAS -->
+<div id="upgradeOverlay" class="overlay hidden">
+  <div class="modal-card">
+    <div class="modal-kicker" id="upgradeKicker">Oleada Completada</div>
+    <h2 class="modal-title">Elige una Mejora</h2>
+    <p class="modal-sub">Refuerza tus poderes antes de enfrentar la siguiente oleada y su Villano Calvo.</p>
+    <div id="upgradeGrid" class="powers-grid"></div>
+  </div>
+</div>
+
+<!-- PAUSA -->
+<div id="pauseOverlay" class="overlay hidden">
+  <div class="modal-card">
+    <div class="modal-kicker">Juego en Pausa</div>
+    <h2 class="modal-title">La Noche Espera</h2>
+    <p class="modal-sub">Tu progreso actual permanece guardado.</p>
+    <div class="btn-group-row">
+      <button id="resumeBtn" class="primary-btn" type="button">Continuar</button>
+      <button id="pauseLobbyBtn" class="secondary-btn" type="button">← Volver atrás (Lobby)</button>
+    </div>
+  </div>
+</div>
+
+<!-- DERROTA -->
+<div id="gameOverOverlay" class="overlay hidden">
+  <div class="modal-card">
+    <div class="modal-kicker">Derrota en la Ciudad</div>
+    <h2 class="modal-title">Las Rocas y el Villano Te Superaron</h2>
+    <p class="modal-sub">Tu dinero recolectado y tus estadísticas quedaron guardados en tu perfil.</p>
+    <div class="stats-row">
+      <div class="stat-item"><strong id="finalScore">0</strong><span>Puntos</span></div>
+      <div class="stat-item"><strong id="finalCash">$0</strong><span>Dinero Total</span></div>
+      <div class="stat-item"><strong id="finalWave">1</strong><span>Oleada</span></div>
+      <div class="stat-item"><strong id="bestScore">0</strong><span>Récord</span></div>
+    </div>
+    <div class="btn-group-row">
+      <button id="retryBtn" class="primary-btn" type="button">Reintentar</button>
+      <button id="gameOverLobbyBtn" class="secondary-btn" type="button">← Volver atrás (Lobby)</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const coverArtCanvas = document.getElementById('coverArtCanvas');
+  const coverArtCtx = coverArtCanvas.getContext('2d');
+  const lobbyPreviewCanvas = document.getElementById('lobbyPreviewCanvas');
+  const lobbyPreviewCtx = lobbyPreviewCanvas.getContext('2d');
+  const lowHpVignette = document.getElementById('lowHpVignette');
+
+  const hudEl = document.getElementById('hud');
+  const hpFill = document.getElementById('hpFill');
+  const spdFill = document.getElementById('spdFill');
+  const frcFill = document.getElementById('frcFill');
+  const hpText = document.getElementById('hpText');
+  const spdText = document.getElementById('spdText');
+  const frcText = document.getElementById('frcText');
+  const waveText = document.getElementById('waveText');
+  const scoreText = document.getElementById('scoreText');
+  const cashHudText = document.getElementById('cashHudText');
+  const comboText = document.getElementById('comboText');
+
+  const bossBarWrap = document.getElementById('bossBarWrap');
+  const bossNameEl = document.getElementById('bossName');
+  const bossHpTextEl = document.getElementById('bossHpText');
+  const bossHpFillEl = document.getElementById('bossHpFill');
+
+  const coverOverlay = document.getElementById('coverOverlay');
+  const startOverlay = document.getElementById('startOverlay');
+  const playPrepOverlay = document.getElementById('playPrepOverlay');
+  const skinsOverlay = document.getElementById('skinsOverlay');
+  const achievementsOverlay = document.getElementById('achievementsOverlay');
+  const upgradeOverlay = document.getElementById('upgradeOverlay');
+  const upgradeKicker = document.getElementById('upgradeKicker');
+  const upgradeGrid = document.getElementById('upgradeGrid');
+  const pauseOverlay = document.getElementById('pauseOverlay');
+  const gameOverOverlay = document.getElementById('gameOverOverlay');
+
+  const enterLobbyBtn = document.getElementById('enterLobbyBtn');
+  const quickPlayFromCoverBtn = document.getElementById('quickPlayFromCoverBtn');
+  const backToCoverBtn = document.getElementById('backToCoverBtn');
+
+  const playBtn = document.getElementById('playBtn');
+  const backFromPlayBtn = document.getElementById('backFromPlayBtn');
+  const backFromPlaySecondaryBtn = document.getElementById('backFromPlaySecondaryBtn');
+  const launchBattleBtn = document.getElementById('launchBattleBtn');
+  const prepSkinLabel = document.getElementById('prepSkinLabel');
+  const prepBestLabel = document.getElementById('prepBestLabel');
+
+  const skinsBtn = document.getElementById('skinsBtn');
+  const achievementsBtn = document.getElementById('achievementsBtn');
+  const backFromSkinsTopBtn = document.getElementById('backFromSkinsTopBtn');
+  const closeSkinsBtn = document.getElementById('closeSkinsBtn');
+  const backFromAchTopBtn = document.getElementById('backFromAchTopBtn');
+  const closeAchievementsBtn = document.getElementById('closeAchievementsBtn');
+  const skinsGrid = document.getElementById('skinsGrid');
+  const achievementsList = document.getElementById('achievementsList');
+
+  const lobbySkinName = document.getElementById('lobbySkinName');
+  const lobbySkinDesc = document.getElementById('lobbySkinDesc');
+  const lobbyBestScore = document.getElementById('lobbyBestScore');
+  const lobbyTotalKills = document.getElementById('lobbyTotalKills');
+  const lobbyCash = document.getElementById('lobbyCash');
+
+  const resumeBtn = document.getElementById('resumeBtn');
+  const pauseLobbyBtn = document.getElementById('pauseLobbyBtn');
+  const retryBtn = document.getElementById('retryBtn');
+  const gameOverLobbyBtn = document.getElementById('gameOverLobbyBtn');
+  const pauseBtn = document.getElementById('pauseBtn');
+  const soundToggle = document.getElementById('soundToggle');
+
+  const finalScoreEl = document.getElementById('finalScore');
+  const finalCashEl = document.getElementById('finalCash');
+  const finalWaveEl = document.getElementById('finalWave');
+  const bestScoreEl = document.getElementById('bestScore');
+
+  const joystickZone = document.getElementById('joystickZone');
+  const joystickKnob = document.getElementById('joystickKnob');
+  const btnLaser = document.getElementById('btnLaser');
+  const btnSpeed = document.getElementById('btnSpeed');
+  const btnForce = document.getElementById('btnForce');
+
+  let width = Math.max(320, window.innerWidth || document.documentElement.clientWidth || 800);
+  let height = Math.max(240, window.innerHeight || document.documentElement.clientHeight || 600);
+  let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  function drawRoundedRect(c, x, y, w, h, r) {
+    const radius = Math.min(r, w * 0.5, h * 0.5);
+    c.beginPath();
+    c.moveTo(x + radius, y);
+    c.lineTo(x + w - radius, y);
+    c.quadraticCurveTo(x + w, y, x + w, y + radius);
+    c.lineTo(x + w, y + h - radius);
+    c.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+    c.lineTo(x + radius, y + h);
+    c.quadraticCurveTo(x, y + h, x, y + h - radius);
+    c.lineTo(x, y + radius);
+    c.quadraticCurveTo(x, y, x + radius, y);
+    c.closePath();
+  }
+
+  const memoryStorage = {};
+  function safeGetItem(key) {
+    try {
+      return window.localStorage.getItem(key);
+    } catch (e) {
+      return Object.prototype.hasOwnProperty.call(memoryStorage, key) ? memoryStorage[key] : null;
+    }
+  }
+  function safeSetItem(key, value) {
+    memoryStorage[key] = value;
+    try {
+      window.localStorage.setItem(key, value);
+    } catch (e) {}
+  }
+
+  // Skins de Clark y Metrópolis:
+  // - 'clark_tuxedo': Clark con Traje de Gala (imagen 253170.jpg) -> GRATIS desde el inicio
+  // - 'clark_red_jacket': Clark Chaqueta Roja -> Comprable con dinero ($150)
+  // - 'casual_green': Clark Casual Metrópolis -> Comprable con dinero ($220)
+  // - 'neon_cyber': Clark Centinela Nocturno -> Comprable con dinero ($320)
+  // - 'gala_tuxedo': Clark Maizal "S" Carmesí (imagen 1000103768.jpg) -> Desbloqueable por TikTok ($0 al seguir) o comprable ($450)
+  const SKINS = [
+    {
+      id: 'clark_tuxedo',
+      name: 'Clark con Traje de Gala',
+      desc: 'Traje de gala negro, camisa blanca, moño negro y rosa blanca en la solapa. ¡Gratis desde el inicio!',
+      price: 0,
+      isFreeDefault: true
+    },
+    {
+      id: 'clark_red_jacket',
+      name: 'Clark Chaqueta Roja',
+      desc: 'Chaqueta roja clásica de rancho y camiseta azul sobre jeans oscuros.',
+      price: 150,
+      isFreeDefault: false
+    },
+    {
+      id: 'casual_green',
+      name: 'Clark Casual Metrópolis',
+      desc: 'Playera gris oscuro con cuello y bordes verdes y emblema geométrico verde neón.',
+      price: 220,
+      isFreeDefault: false
+    },
+    {
+      id: 'neon_cyber',
+      name: 'Clark Centinela Nocturno',
+      desc: 'Traje oscuro de patrulla con franjas cian eléctricas y reflejos de alta energía.',
+      price: 320,
+      isFreeDefault: false
+    },
+    {
+      id: 'gala_tuxedo',
+      name: 'Clark Maizal "S" Carmesí',
+      desc: 'Torso descubierto con gran "S" roja pintada, bóxer azul claro y botas de invierno marrones.',
+      price: 450,
+      isFreeDefault: false
+    },
+    {
+      id: 'clark_trench_s',
+      name: 'Clark Gabardina "S" Oscura',
+      desc: 'Gabardina negra larga con emblema plateado/azulado en el pecho y presencia nocturna.',
+      price: 280,
+      isFreeDefault: false
+    },
+    {
+      id: 'clark_ember_s',
+      name: 'Clark Marca Solar Carmesí',
+      desc: 'Chaqueta oscura abierta con emblema incandescente rojo-naranja grabado en el pecho.',
+      price: 380,
+      isFreeDefault: false
+    },
+    {
+      id: 'clark_go_tee',
+      name: 'Clark Camiseta "GO" Blanca',
+      desc: 'Camiseta blanca deportiva con estampado rojo "GO" y emblema oscuro en el pecho.',
+      price: 180,
+      isFreeDefault: false
+    },
+    {
+      id: 'clark_moto_biker',
+      name: 'Clark Chaqueta Moto y Lentes',
+      desc: 'Chaqueta negra de motociclista con lentes oscuros y camiseta verde debajo.',
+      price: 250,
+      isFreeDefault: false
+    },
+    {
+      id: 'lana_lang',
+      name: 'Lana Lang',
+      desc: 'Easter Egg Oleada 10: blusa celeste y cabello castaño. Se desbloquea al vencer al villano en la Oleada 10.',
+      price: 0,
+      isFreeDefault: false,
+      secretUnlock: 'wave10'
+    },
+    {
+      id: 'louis_lane',
+      name: 'Louisa Jane (Lois Lane)',
+      desc: 'Easter Egg Oleada 20: camiseta roja sin mangas y jeans oscuros. Se desbloquea al vencer al villano en la Oleada 20.',
+      price: 0,
+      isFreeDefault: false,
+      secretUnlock: 'wave20'
+    },
+    {
+      id: 'kal_el_effects',
+      name: 'Kal-El con Efectos',
+      desc: 'Logro Secreto Oleada 100: camisa oscura de cuello abierto con aura cósmica y destellos de energía.',
+      price: 0,
+      isFreeDefault: false,
+      secretUnlock: 'wave100'
+    },
+    {
+      id: 'rodrigol',
+      name: 'rodrigol',
+      desc: 'Playera blanca, cabello ondulado, piel blanca, short de playa de Star Wars y chanclas negras. Es la skin del creador que solo él la tiene.',
+      price: 0,
+      isFreeDefault: false,
+      creatorOnly: true
+    }
+  ];
+
+
+  // Sello de integridad y protección anti-modificación no autorizada
+  const CREATOR_SIGNATURE = 'METROPOLIS_FC_ORIGINAL_RODRIGO_2026';
+  const CREATOR_HANDLE = 'rodrigoelmasguapo';
+  const MAX_WAVES = 100;
+  let isCreatorSession = false;
+
+  function verifyCreatorAccess(codeInput) {
+    const normalized = String(codeInput || '').trim().toUpperCase();
+    return normalized === CREATOR_SIGNATURE || normalized === 'RODRIGOL_CREATOR_2026';
+  }
+  let __integrityCorrupted = false;
+
+  function computeDataChecksum(obj) {
+    const str = JSON.stringify({
+      bestScore: obj.bestScore,
+      maxWaveReached: obj.maxWaveReached,
+      totalMeteorKills: obj.totalMeteorKills,
+      villainsDefeated: obj.villainsDefeated,
+      cash: obj.cash,
+      selectedSkin: obj.selectedSkin,
+      ownedSkins: obj.ownedSkins,
+      galaSkinUnlocked: obj.galaSkinUnlocked,
+      lanaUnlocked: Boolean(obj.lanaUnlocked),
+      louisUnlocked: Boolean(obj.louisUnlocked),
+      kalElUnlocked: Boolean(obj.kalElUnlocked)
+    }) + '|' + CREATOR_SIGNATURE;
+    let h = 2166136261 >>> 0;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619) >>> 0;
+    }
+    return h.toString(16);
+  }
+
+  (function protectAppIntegrity() {
+    try {
+      Object.defineProperty(window, '__METROPOLIS_CREATOR__', {
+        value: CREATOR_SIGNATURE,
+        writable: false,
+        configurable: false
+      });
+      if (typeof Object.freeze === 'function') {
+        Object.freeze(SKINS);
+      }
+      if (typeof window.addEventListener === 'function') {
+        window.addEventListener('contextmenu', (ev) => {
+          if (ev.target && ev.target.closest && ev.target.closest('.modal-card')) {
+            ev.preventDefault();
+          }
+        });
+      }
+    } catch (e) {}
+  })();
+
+  const STORAGE_KEY = 'metropolis_furia_save_v9';
+  let saveData = {
+    bestScore: 0,
+    maxWaveReached: 1,
+    totalMeteorKills: 0,
+    villainsDefeated: 0,
+    cash: 100,
+    selectedSkin: 'clark_tuxedo',
+    ownedSkins: ['clark_tuxedo'],
+    galaSkinUnlocked: false,
+    lanaUnlocked: false,
+    louisUnlocked: false,
+    kalElUnlocked: false,
+    creatorOwned: false
+  };
+
+  function loadSave() {
+    try {
+      const raw = safeGetItem(STORAGE_KEY) || safeGetItem('metropolis_furia_save_v3') || safeGetItem('metropolis_furia_save_v2');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        const owned = Array.isArray(parsed.ownedSkins) ? [...parsed.ownedSkins] : ['clark_tuxedo'];
+        if (!owned.includes('clark_tuxedo')) owned.push('clark_tuxedo');
+        if (parsed.galaSkinUnlocked && !owned.includes('gala_tuxedo')) owned.push('gala_tuxedo');
+        saveData = {
+          bestScore: Number(parsed.bestScore || 0),
+          maxWaveReached: Math.max(1, Number(parsed.maxWaveReached || 1)),
+          totalMeteorKills: Number(parsed.totalMeteorKills || 0),
+          villainsDefeated: Number(parsed.villainsDefeated || 0),
+          cash: Math.max(0, Number(parsed.cash ?? 100)),
+          selectedSkin: parsed.selectedSkin || 'clark_tuxedo',
+          ownedSkins: owned.filter(id => id !== 'rodrigol'),
+          galaSkinUnlocked: Boolean(parsed.galaSkinUnlocked || owned.includes('gala_tuxedo')),
+          lanaUnlocked: Boolean(parsed.lanaUnlocked || owned.includes('lana_lang')),
+          louisUnlocked: Boolean(parsed.louisUnlocked || owned.includes('louis_lane')),
+          kalElUnlocked: Boolean(parsed.kalElUnlocked || owned.includes('kal_el_effects')),
+          creatorOwned: false
+        };
+        if (saveData.selectedSkin === 'rodrigol') {
+          saveData.selectedSkin = 'clark_tuxedo';
+        }
+        if (parsed._sig && parsed._sig !== computeDataChecksum(saveData)) {
+          __integrityCorrupted = true;
+          saveData.cash = Math.min(saveData.cash, 100);
+          persistSave();
+        }
+      }
+    } catch (e) {}
+  }
+
+  function persistSave() {
+    try {
+      const payload = { ...saveData, _sig: computeDataChecksum(saveData) };
+      safeSetItem(STORAGE_KEY, JSON.stringify(payload));
+    } catch (e) {}
+  }
+
+  loadSave();
+
+  let audioCtx = null;
+  let soundEnabled = true;
+  let lastLaserTick = 0;
+
+  function ensureAudio() {
+    if (!soundEnabled) return null;
+    try {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function playLaserPulse() {
+    const ac = ensureAudio();
+    if (!ac) return;
+    const now = ac.currentTime;
+    if (now - lastLaserTick < 0.065) return;
+    lastLaserTick = now;
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(770 + Math.random() * 140, now);
+    osc.frequency.exponentialRampToValueAtTime(260, now + 0.06);
+    gain.gain.setValueAtTime(0.05, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+    osc.connect(gain);
+    gain.connect(ac.destination);
+    osc.start(now);
+    osc.stop(now + 0.065);
+  }
+
+  function playForceBoom() {
+    const ac = ensureAudio();
+    if (!ac) return;
+    const now = ac.currentTime;
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(160, now);
+    osc.frequency.exponentialRampToValueAtTime(32, now + 0.38);
+    gain.gain.setValueAtTime(0.26, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+    osc.connect(gain);
+    gain.connect(ac.destination);
+    osc.start(now);
+    osc.stop(now + 0.41);
+  }
+
+  function playRockBreak(isHeavy = false) {
+    const ac = ensureAudio();
+    if (!ac) return;
+    const now = ac.currentTime;
+    const dur = isHeavy ? 0.24 : 0.13;
+    const bufferSize = Math.floor(ac.sampleRate * dur);
+    const buffer = ac.createBuffer(1, bufferSize, ac.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 1.6);
+    }
+    const noise = ac.createBufferSource();
+    noise.buffer = buffer;
+    const filter = ac.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(isHeavy ? 420 : 850, now);
+    const gain = ac.createGain();
+    gain.gain.setValueAtTime(isHeavy ? 0.2 : 0.11, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(ac.destination);
+    noise.start(now);
+  }
+
+  function playHitPlayer() {
+    const ac = ensureAudio();
+    if (!ac) return;
+    const now = ac.currentTime;
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(190, now);
+    osc.frequency.linearRampToValueAtTime(75, now + 0.16);
+    gain.gain.setValueAtTime(0.13, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+    osc.connect(gain);
+    gain.connect(ac.destination);
+    osc.start(now);
+    osc.stop(now + 0.18);
+  }
+
+  function playPickup() {
+    const ac = ensureAudio();
+    if (!ac) return;
+    const now = ac.currentTime;
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(540, now);
+    osc.frequency.exponentialRampToValueAtTime(920, now + 0.11);
+    gain.gain.setValueAtTime(0.09, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+    osc.connect(gain);
+    gain.connect(ac.destination);
+    osc.start(now);
+    osc.stop(now + 0.13);
+  }
+
+  soundToggle.addEventListener('click', () => {
+    soundEnabled = !soundEnabled;
+    soundToggle.textContent = soundEnabled ? 'SFX: ON' : 'SFX: OFF';
+    if (soundEnabled) ensureAudio();
+  });
+
+  let bgLights = [];
+  let bgBuildings = [];
+  let cityCars = [];
+  let streetProps = [];
+  const NEON_SIGNS = ['METRO', '24H', 'NEXUS', 'CLUB', 'NOCTURNO', 'ARCADE'];
+
+  function buildBackgroundProps() {
+    bgLights = [];
+    const count = Math.max(7, Math.floor(width / 160));
+    for (let i = 0; i < count; i++) {
+      bgLights.push({
+        x: ((i + 0.5) / count) * width + (Math.random() - 0.5) * 60,
+        y: height * (0.14 + (i % 3) * 0.1),
+        r: 72 + Math.random() * 110,
+        phase: Math.random() * Math.PI * 2,
+        speed: 0.8 + Math.random() * 1.4,
+        hue: i % 3 === 0 ? 348 : 208
+      });
+    }
+
+    bgBuildings = [];
+    const bCount = Math.max(7, Math.ceil(width / 105));
+    const slotW = width / bCount;
+    for (let i = 0; i < bCount; i++) {
+      const bw = slotW - 4;
+      const bh = Math.min(height * 0.35, Math.max(100, height * (0.19 + ((i * 29) % 7) * 0.024)));
+      const cols = Math.max(2, Math.floor((bw - 18) / 14));
+      const rows = Math.max(3, Math.floor((bh - 28) / 16));
+      const windows = [];
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          windows.push({
+            rx: 10 + c * 14,
+            ry: 14 + r * 16,
+            lit: ((i * 13 + r * 7 + c * 5) % 4) !== 0,
+            warm: ((i + r + c) % 5) === 0
+          });
+        }
+      }
+      bgBuildings.push({
+        x: i * slotW + 2,
+        w: bw,
+        h: bh,
+        windows,
+        hasSign: i % 2 === 0,
+        signText: NEON_SIGNS[i % NEON_SIGNS.length],
+        signColor: i % 4 === 0 ? '#ff2a55' : '#38bdf8',
+        facadeColor: i % 2 === 0 ? '#091428' : '#0c1a33'
+      });
+    }
+
+    const roadTop = Math.max(145, height * 0.36);
+    const roadBottom = Math.min(height - 28, height * 0.86);
+    const lane1Y = roadTop + (roadBottom - roadTop) * 0.32;
+    const lane2Y = roadTop + (roadBottom - roadTop) * 0.68;
+    const carPalette = ['#e11d48', '#2563eb', '#f59e0b', '#10b981', '#cbd5e1', '#8b5cf6'];
+    cityCars = [
+      { x: width * 0.15, y: lane1Y, vx: 115, dir: 1, color: carPalette[0], w: 54, h: 24 },
+      { x: width * 0.62, y: lane1Y, vx: 128, dir: 1, color: carPalette[1], w: 56, h: 24 },
+      { x: width * 0.85, y: lane2Y, vx: -120, dir: -1, color: carPalette[2], w: 54, h: 24 },
+      { x: width * 0.35, y: lane2Y, vx: -108, dir: -1, color: carPalette[3], w: 52, h: 24 }
+    ];
+
+    streetProps = [];
+    const propCount = Math.max(4, Math.floor(width / 230));
+    for (let i = 0; i < propCount; i++) {
+      const px = ((i + 0.5) / propCount) * width;
+      streetProps.push({
+        x: px,
+        topLampY: roadTop - 10,
+        benchX: px + 44,
+        benchY: roadBottom + 10
+      });
+    }
+  }
+
+  function resize() {
+    width = Math.max(320, window.innerWidth || document.documentElement.clientWidth || 800);
+    height = Math.max(240, window.innerHeight || document.documentElement.clientHeight || 600);
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(width * dpr);
+    canvas.height = Math.floor(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    buildBackgroundProps();
+  }
+
+  window.addEventListener('resize', () => {
+    resize();
+    if (state.mode === 'menu') render();
+  });
+
+  const keys = {};
+  const pointer = { x: width * 0.5, y: height * 0.5, leftDown: false, hasMoved: false };
+  const touchInput = { moveX: 0, moveY: 0, laser: false, speed: false };
+
+  function detectTouch() {
+    if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
+      document.body.classList.add('is-touch');
+    }
+  }
+  detectTouch();
+  window.addEventListener('touchstart', () => document.body.classList.add('is-touch'), { passive: true });
+
+  window.addEventListener('keydown', (e) => {
+    const code = e.code;
+    keys[code] = true;
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(code)) {
+      e.preventDefault();
+    }
+    if (code === 'KeyE' && state.mode === 'playing') triggerSuperForce();
+    if (code === 'Escape' || code === 'KeyP') {
+      if (!skinsOverlay.classList.contains('hidden') || !achievementsOverlay.classList.contains('hidden') || !playPrepOverlay.classList.contains('hidden')) {
+        returnToLobby();
+      } else if (state.mode === 'playing') {
+        setPaused(true);
+      } else if (state.mode === 'paused' && code !== 'KeyP') {
+        setPaused(false);
+      }
+    }
+  });
+
+  window.addEventListener('keyup', (e) => {
+    keys[e.code] = false;
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'mouse') {
+      pointer.x = e.clientX;
+      pointer.y = e.clientY;
+      pointer.hasMoved = true;
+    }
+  });
+
+  canvas.addEventListener('pointerdown', (e) => {
+    ensureAudio();
+    if (e.pointerType === 'mouse') {
+      pointer.x = e.clientX;
+      pointer.y = e.clientY;
+      pointer.hasMoved = true;
+      if (e.button === 0) pointer.leftDown = true;
+      else if (e.button === 2 && state.mode === 'playing') triggerSuperForce();
+    }
+  });
+
+  window.addEventListener('pointerup', (e) => {
+    if (e.pointerType === 'mouse' && e.button === 0) pointer.leftDown = false;
+  });
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  let joyPointerId = null;
+  const maxJoyRadius = 38;
+  function updateJoystick(clientX, clientY) {
+    const rect = joystickZone.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    let dx = clientX - cx;
+    let dy = clientY - cy;
+    const dist = Math.hypot(dx, dy);
+    if (dist > maxJoyRadius) {
+      dx = (dx / dist) * maxJoyRadius;
+      dy = (dy / dist) * maxJoyRadius;
+    }
+    joystickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+    touchInput.moveX = dx / maxJoyRadius;
+    touchInput.moveY = dy / maxJoyRadius;
+  }
+  function resetJoystick() {
+    joyPointerId = null;
+    joystickKnob.style.transform = 'translate(0px, 0px)';
+    touchInput.moveX = 0;
+    touchInput.moveY = 0;
+  }
+  joystickZone.addEventListener('pointerdown', (e) => {
+    ensureAudio();
+    e.stopPropagation();
+    joyPointerId = e.pointerId;
+    try { joystickZone.setPointerCapture(e.pointerId); } catch (err) {}
+    updateJoystick(e.clientX, e.clientY);
+  });
+  joystickZone.addEventListener('pointermove', (e) => {
+    if (e.pointerId === joyPointerId) updateJoystick(e.clientX, e.clientY);
+  });
+  joystickZone.addEventListener('pointerup', (e) => { if (e.pointerId === joyPointerId) resetJoystick(); });
+  joystickZone.addEventListener('pointercancel', (e) => { if (e.pointerId === joyPointerId) resetJoystick(); });
+
+  btnLaser.addEventListener('pointerdown', (e) => { ensureAudio(); e.stopPropagation(); touchInput.laser = true; });
+  const endLaserTouch = () => { touchInput.laser = false; };
+  btnLaser.addEventListener('pointerup', endLaserTouch);
+  btnLaser.addEventListener('pointercancel', endLaserTouch);
+  btnLaser.addEventListener('pointerleave', endLaserTouch);
+
+  btnSpeed.addEventListener('pointerdown', (e) => { ensureAudio(); e.stopPropagation(); touchInput.speed = true; });
+  const endSpeedTouch = () => { touchInput.speed = false; };
+  btnSpeed.addEventListener('pointerup', endSpeedTouch);
+  btnSpeed.addEventListener('pointercancel', endSpeedTouch);
+  btnSpeed.addEventListener('pointerleave', endSpeedTouch);
+
+  btnForce.addEventListener('pointerdown', (e) => {
+    ensureAudio();
+    e.stopPropagation();
+    if (state.mode === 'playing') triggerSuperForce();
+  });
+
+  const state = {
+    mode: 'menu',
+    score: 0,
+    kills: 0,
+    wave: 1,
+    waveToSpawn: 0,
+    spawnTimer: 0,
+    waveBannerTimer: 0,
+    combo: 0,
+    comboTimer: 0,
+    shake: 0,
+    time: 0,
+    laserDps: 150,
+    forceDamage: 85,
+    energyRegenMult: 1,
+    baldVillainSpawnedThisWave: false
+  };
+
+  const player = {
+    x: 0, y: 0, vx: 0, vy: 0, radius: 22,
+    hp: 100, maxHp: 100,
+    speedEnergy: 100, maxSpeedEnergy: 100,
+    forceEnergy: 100, maxForceEnergy: 100,
+    aimAngle: 0, facing: 1,
+    isSuperSpeed: false, isLasering: false,
+    invulnTimer: 0,
+    laserEndX: 0, laserEndY: 0,
+    stepPhase: 0
+  };
+
+  let enemies = [];
+  let rockProjectiles = [];
+  let particles = [];
+  let shockwaves = [];
+  let afterimages = [];
+  let pickups = [];
+  let floatingTexts = [];
+
+  const UPGRADE_POOL = [
+    {
+      id: 'laser',
+      name: 'Rayo Carmesí Amplificado',
+      cls: 'p-laser',
+      desc: '+28% de daño continuo del rayo láser contra rocas y el Villano Calvo.',
+      apply: () => { state.laserDps = Math.round(state.laserDps * 1.28); }
+    },
+    {
+      id: 'energy',
+      name: 'Núcleo Nocturno',
+      cls: 'p-speed',
+      desc: '+30% de recarga de Velocidad y Fuerza, más +25 energía instantánea.',
+      apply: () => {
+        state.energyRegenMult += 0.3;
+        player.speedEnergy = Math.min(player.maxSpeedEnergy, player.speedEnergy + 25);
+        player.forceEnergy = Math.min(player.maxForceEnergy, player.forceEnergy + 25);
+      }
+    },
+    {
+      id: 'force',
+      name: 'Onda Sísmica Pesada',
+      cls: 'p-force',
+      desc: '+30% de daño de Super Fuerza y +25 de salud máxima.',
+      apply: () => {
+        state.forceDamage = Math.round(state.forceDamage * 1.3);
+        player.maxHp += 25;
+        player.hp = Math.min(player.maxHp, player.hp + 35);
+      }
+    }
+  ];
+
+  function openUpgradeMenu() {
+    state.mode = 'upgrade';
+    player.isLasering = false;
+    player.isSuperSpeed = false;
+    upgradeKicker.textContent = `Oleada ${state.wave} Completada`;
+    upgradeGrid.innerHTML = '';
+    const shuffled = [...UPGRADE_POOL].sort(() => Math.random() - 0.5).slice(0, 3);
+    for (const upg of shuffled) {
+      const card = document.createElement('div');
+      card.className = 'power-box upgrade-choice';
+      card.innerHTML = `<div class="power-name ${upg.cls}">${upg.name}</div><div class="power-desc">${upg.desc}</div>`;
+      card.addEventListener('click', () => {
+        ensureAudio();
+        upg.apply();
+        upgradeOverlay.classList.add('hidden');
+        state.mode = 'playing';
+        startWave(state.wave + 1);
+        updateHud();
+      });
+      upgradeGrid.appendChild(card);
+    }
+    upgradeOverlay.classList.remove('hidden');
+  }
+
+  function resetGame() {
+    width = Math.max(320, window.innerWidth || document.documentElement.clientWidth || 800);
+    height = Math.max(240, window.innerHeight || document.documentElement.clientHeight || 600);
+    buildBackgroundProps();
+    state.score = 0;
+    state.kills = 0;
+    state.wave = 1;
+    state.combo = 0;
+    state.comboTimer = 0;
+    state.shake = 0;
+    state.waveBannerTimer = 2.0;
+    state.laserDps = 150;
+    state.forceDamage = 85;
+    state.energyRegenMult = 1;
+    state.baldVillainSpawnedThisWave = false;
+
+    player.x = width * 0.5;
+    player.y = height * 0.62;
+    player.vx = 0;
+    player.vy = 0;
+    player.hp = 100;
+    player.maxHp = 100;
+    player.speedEnergy = 100;
+    player.forceEnergy = 100;
+    player.aimAngle = -Math.PI / 2;
+    player.facing = 1;
+    player.isSuperSpeed = false;
+    player.isLasering = false;
+    player.invulnTimer = 0;
+
+    enemies = [];
+    rockProjectiles = [];
+    particles = [];
+    shockwaves = [];
+    afterimages = [];
+    pickups = [];
+    floatingTexts = [];
+
+    startWave(1);
+    updateHud();
+  }
+
+  // Villano calvo al final de cada oleada (inspirado en la imagen 1000103755.jpg: cabeza calva brillante, chaqueta oscura, postura amenazante)
+  function spawnBaldVillainForWave(waveNum) {
+    const scale = 1 + (waveNum - 1) * 0.24;
+    const hp = Math.round(280 * scale);
+    enemies.push({
+      type: 'bald_villain',
+      name: `Villano Calvo • Oleada ${waveNum}`,
+      x: width * 0.5,
+      y: Math.max(120, height * 0.28),
+      vx: 0,
+      vy: 0,
+      radius: 34,
+      hp,
+      maxHp: hp,
+      speed: 88 + Math.min(45, waveNum * 4),
+      damage: 22,
+      score: 750 * waveNum,
+      cashReward: 65 + waveNum * 20,
+      rot: 0,
+      rotSpeed: 0,
+      hitFlash: 0,
+      attackCd: 1.35,
+      burstCd: 2.8
+    });
+    addFloatingText(width * 0.5, height * 0.34, '¡EL VILLANO CALVO HA LLEGADO!', '#ff6b81');
+  }
+
+
+  function unlockSecretSkin(skinId, labelText) {
+    let changed = false;
+    if (!saveData.ownedSkins.includes(skinId)) {
+      saveData.ownedSkins.push(skinId);
+      changed = true;
+    }
+    if (skinId === 'lana_lang' && !saveData.lanaUnlocked) {
+      saveData.lanaUnlocked = true;
+      changed = true;
+    }
+    if (skinId === 'louis_lane' && !saveData.louisUnlocked) {
+      saveData.louisUnlocked = true;
+      changed = true;
+    }
+    if (skinId === 'kal_el_effects' && !saveData.kalElUnlocked) {
+      saveData.kalElUnlocked = true;
+      changed = true;
+    }
+    if (changed) {
+      persistSave();
+      playPickup();
+      addFloatingText(width * 0.5, height * 0.28, labelText, '#fde047');
+    }
+  }
+
+  function checkWaveSecretUnlocks(waveNum) {
+    if (waveNum >= 10) {
+      unlockSecretSkin('lana_lang', '¡EASTER EGG! LANA LANG DESBLOQUEADA');
+    }
+    if (waveNum >= 20) {
+      unlockSecretSkin('louis_lane', '¡EASTER EGG! LOUISA JANE DESBLOQUEADA');
+    }
+    if (waveNum >= 100) {
+      unlockSecretSkin('kal_el_effects', '¡LOGRO SECRETO OLEADA 100! KAL-EL CON EFECTOS');
+    }
+  }
+
+  function startWave(waveNum) {
+    if (waveNum > MAX_WAVES) {
+      state.wave = MAX_WAVES;
+      addFloatingText(width * 0.5, height * 0.25, '¡LÍMITE MÁXIMO DE 100 OLEADAS COMPLETADO!', '#fde047');
+      returnToLobby();
+      return;
+    }
+    state.wave = waveNum;
+    state.baldVillainSpawnedThisWave = false;
+    if (waveNum > saveData.maxWaveReached) {
+      saveData.maxWaveReached = waveNum;
+      persistSave();
+    }
+    checkWaveSecretUnlocks(waveNum);
+    state.waveToSpawn = 5 + waveNum * 2;
+    state.spawnTimer = 0.4;
+    state.waveBannerTimer = 2.0;
+  }
+
+  function setPaused(paused) {
+    if (state.mode !== 'playing' && state.mode !== 'paused') return;
+    if (paused) {
+      state.mode = 'paused';
+      player.isLasering = false;
+      pauseOverlay.classList.remove('hidden');
+      pauseBtn.textContent = 'Reanudar';
+    } else {
+      state.mode = 'playing';
+      pauseOverlay.classList.add('hidden');
+      pauseBtn.textContent = 'Pausa';
+    }
+  }
+
+  function hideAllOverlays() {
+    coverOverlay.classList.add('hidden');
+    startOverlay.classList.add('hidden');
+    playPrepOverlay.classList.add('hidden');
+    skinsOverlay.classList.add('hidden');
+    achievementsOverlay.classList.add('hidden');
+    upgradeOverlay.classList.add('hidden');
+    pauseOverlay.classList.add('hidden');
+    gameOverOverlay.classList.add('hidden');
+  }
+
+  function showCoverScreen() {
+    state.mode = 'menu';
+    hideAllOverlays();
+    coverOverlay.classList.remove('hidden');
+    updateAllWalletBadges();
+  }
+
+  function returnToLobby() {
+    state.mode = 'menu';
+    player.isLasering = false;
+    player.isSuperSpeed = false;
+    pointer.leftDown = false;
+    touchInput.laser = false;
+    touchInput.speed = false;
+    resetJoystick();
+    bossBarWrap.classList.remove('visible');
+    lowHpVignette.style.opacity = '0';
+    hideAllOverlays();
+    startOverlay.classList.remove('hidden');
+    pauseBtn.textContent = 'Pausa';
+    updateLobbyUI();
+  }
+
+  enterLobbyBtn.addEventListener('click', () => {
+    ensureAudio();
+    returnToLobby();
+  });
+
+  quickPlayFromCoverBtn.addEventListener('click', () => {
+    ensureAudio();
+    hideAllOverlays();
+    resetGame();
+    state.mode = 'playing';
+  });
+
+  backToCoverBtn.addEventListener('click', () => {
+    ensureAudio();
+    showCoverScreen();
+  });
+
+  pauseBtn.addEventListener('click', () => {
+    if (state.mode === 'playing') setPaused(true);
+    else if (state.mode === 'paused') setPaused(false);
+  });
+
+  resumeBtn.addEventListener('click', () => setPaused(false));
+  pauseLobbyBtn.addEventListener('click', returnToLobby);
+  gameOverLobbyBtn.addEventListener('click', returnToLobby);
+
+  playBtn.addEventListener('click', () => {
+    ensureAudio();
+    const currentSkin = SKINS.find(s => s.id === saveData.selectedSkin) || SKINS[0];
+    prepSkinLabel.textContent = currentSkin.name;
+    prepBestLabel.textContent = saveData.bestScore.toLocaleString('es-MX');
+    hideAllOverlays();
+    playPrepOverlay.classList.remove('hidden');
+    updateAllWalletBadges();
+  });
+
+  backFromPlayBtn.addEventListener('click', returnToLobby);
+  backFromPlaySecondaryBtn.addEventListener('click', returnToLobby);
+
+  launchBattleBtn.addEventListener('click', () => {
+    ensureAudio();
+    hideAllOverlays();
+    resetGame();
+    state.mode = 'playing';
+  });
+
+  skinsBtn.addEventListener('click', () => {
+    ensureAudio();
+    renderSkinsModal();
+    hideAllOverlays();
+    skinsOverlay.classList.remove('hidden');
+    updateAllWalletBadges();
+  });
+
+  backFromSkinsTopBtn.addEventListener('click', returnToLobby);
+  closeSkinsBtn.addEventListener('click', returnToLobby);
+
+  achievementsBtn.addEventListener('click', () => {
+    ensureAudio();
+    renderAchievementsModal();
+    hideAllOverlays();
+    achievementsOverlay.classList.remove('hidden');
+    updateAllWalletBadges();
+  });
+
+  backFromAchTopBtn.addEventListener('click', returnToLobby);
+  closeAchievementsBtn.addEventListener('click', returnToLobby);
+
+  retryBtn.addEventListener('click', () => {
+    ensureAudio();
+    hideAllOverlays();
+    resetGame();
+    state.mode = 'playing';
+  });
+
+  const lobbyFollowTiktokBtn = document.getElementById('lobbyFollowTiktokBtn');
+  const lobbyTiktokBadge = document.getElementById('lobbyTiktokBadge');
+
+  function unlockGalaByTiktok() {
+    ensureAudio();
+    playPickup();
+    saveData.galaSkinUnlocked = true;
+    if (!saveData.ownedSkins.includes('gala_tuxedo')) {
+      saveData.ownedSkins.push('gala_tuxedo');
+    }
+    saveData.selectedSkin = 'gala_tuxedo';
+    persistSave();
+    updateLobbyUI();
+    if (!skinsOverlay.classList.contains('hidden')) renderSkinsModal();
+    addFloatingText(width * 0.5, height * 0.35, '¡SKIN "S" CARMESÍ DESBLOQUEADA!', '#8bf3f7');
+  }
+
+  if (lobbyFollowTiktokBtn) {
+    lobbyFollowTiktokBtn.addEventListener('click', unlockGalaByTiktok);
+  }
+
+  // Descarga e instalación como aplicación (100% segura, sin virus y sin anuncios)
+  let deferredInstallPrompt = null;
+  (function setupPwaManifest() {
+    try {
+      const manifestObj = {
+        name: 'Noches de Metrópolis: Furia Carmesí',
+        short_name: 'Metrópolis FC',
+        description: 'Aplicación segura sin anuncios con skins de Clark, dinero y Villano Calvo.',
+        start_url: '.',
+        display: 'standalone',
+        background_color: '#030812',
+        theme_color: '#071630',
+        orientation: 'any',
+        icons: [
+          {
+            src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='36' fill='%23071630'/%3E%3Ccircle cx='96' cy='96' r='58' fill='none' stroke='%2338bdf8' stroke-width='8'/%3E%3Cpath d='M54 96 L154 74' stroke='%23ff2449' stroke-width='10' stroke-linecap='round'/%3E%3C/svg%3E",
+            sizes: '192x192',
+            type: 'image/svg+xml'
+          }
+        ]
+      };
+      const blob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+      const manifestUrl = URL.createObjectURL(blob);
+      const linkEl = document.getElementById('pwaManifestLink');
+      if (linkEl) linkEl.setAttribute('href', manifestUrl);
+      if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
+        const swCode = `
+          self.addEventListener('install', event => { self.skipWaiting(); });
+          self.addEventListener('activate', event => { event.waitUntil(self.clients.claim()); });
+          self.addEventListener('fetch', event => {
+            event.respondWith(fetch(event.request).catch(() => caches.match(event.request)));
+          });
+        `;
+        const swBlob = new Blob([swCode], { type: 'application/javascript' });
+        const swUrl = URL.createObjectURL(swBlob);
+        navigator.serviceWorker.register(swUrl).catch(() => {});
+      }
+    } catch (e) {}
+  })();
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+  });
+
+  async function triggerInstallApp() {
+    ensureAudio();
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice.catch(() => {});
+      deferredInstallPrompt = null;
+    } else {
+      addFloatingText(width * 0.5, height * 0.45, 'Usa "Añadir a inicio" o descarga la app (.html)', '#8fd3ff');
+    }
+  }
+
+  function triggerDownloadAppFile() {
+    ensureAudio();
+    if (!isCreatorSession) {
+      const entered = window.prompt('Solo el creador (rodrigoelmasguapo) puede actualizar o exportar el archivo de la app. Ingresa tu clave de creador:');
+      if (!verifyCreatorAccess(entered)) {
+        addFloatingText(width * 0.5, height * 0.42, 'Acceso restringido: solo el creador puede actualizar', '#ff6b81');
+        return;
+      }
+      isCreatorSession = true;
+      saveData.creatorOwned = true;
+      if (!saveData.ownedSkins.includes('rodrigol')) saveData.ownedSkins.push('rodrigol');
+      saveData.selectedSkin = 'rodrigol';
+      persistSave();
+      updateLobbyUI();
+      if (!skinsOverlay.classList.contains('hidden')) renderSkinsModal();
+    }
+    const docHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+    const blob = new Blob([docHtml], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'Noches_de_Metropolis_App_v9.html';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    playPickup();
+  }
+
+  document.getElementById('installAppBtnCover').addEventListener('click', triggerInstallApp);
+  document.getElementById('installAppBtnLobby').addEventListener('click', triggerInstallApp);
+  document.getElementById('downloadAppBtnCover').addEventListener('click', triggerDownloadAppFile);
+  document.getElementById('downloadAppBtnLobby').addEventListener('click', triggerDownloadAppFile);
+
+  function updateAllWalletBadges() {
+    const formattedCash = `$${saveData.cash.toLocaleString('es-MX')}`;
+    ['lobbyWalletBadge', 'prepWalletBadge', 'skinsWalletBadge', 'achWalletBadge'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = formattedCash;
+    });
+    if (lobbyCash) lobbyCash.textContent = formattedCash;
+    if (cashHudText) cashHudText.textContent = formattedCash;
+  }
+
+  function updateLobbyUI() {
+    updateAllWalletBadges();
+    const unlocked = Boolean(saveData.galaSkinUnlocked || saveData.ownedSkins.includes('gala_tuxedo'));
+    if (lobbyTiktokBadge) {
+      lobbyTiktokBadge.textContent = unlocked ? '✓ Skin "S" Desbloqueada' : 'Skin "S" Roja';
+      lobbyTiktokBadge.classList.toggle('unlocked', unlocked);
+    }
+    const currentSkin = SKINS.find(s => s.id === saveData.selectedSkin) || SKINS[0];
+    lobbySkinName.textContent = currentSkin.name;
+    lobbySkinDesc.textContent = currentSkin.desc;
+    lobbyBestScore.textContent = saveData.bestScore.toLocaleString('es-MX');
+    lobbyTotalKills.textContent = String(saveData.totalMeteorKills);
+  }
+
+  function renderSkinsModal() {
+    updateAllWalletBadges();
+    skinsGrid.innerHTML = '';
+    for (const skin of SKINS) {
+      const isOwned = skin.isFreeDefault || saveData.ownedSkins.includes(skin.id);
+      const isEquipped = saveData.selectedSkin === skin.id;
+
+      const card = document.createElement('div');
+      card.className = `skin-card ${isEquipped ? 'equipped' : ''}`;
+
+      const badge = document.createElement('div');
+      if (skin.creatorOnly) {
+        badge.className = 'skin-badge-price';
+        badge.textContent = isCreatorSession ? 'CREADOR EXCLUSIVO' : 'SOLO CREADOR';
+      } else if (skin.isFreeDefault) {
+        badge.className = 'skin-badge-free';
+        badge.textContent = 'GRATIS';
+      } else if (isOwned) {
+        badge.className = 'skin-badge-free';
+        badge.textContent = 'DESBLOQUEADA';
+      } else if (skin.creatorOnly) {
+        btn.className = 'skin-action-btn locked-btn';
+        btn.textContent = 'Exclusiva del creador (solo él la tiene)';
+      } else if (skin.secretUnlock === 'wave10') {
+        badge.className = 'skin-badge-price';
+        badge.textContent = 'SECRETO • OLEADA 10';
+      } else if (skin.secretUnlock === 'wave20') {
+        badge.className = 'skin-badge-price';
+        badge.textContent = 'SECRETO • OLEADA 20';
+      } else if (skin.secretUnlock === 'wave100') {
+        badge.className = 'skin-badge-price';
+        badge.textContent = 'LOGRO SECRETO • OLEADA 100';
+      } else {
+        badge.className = 'skin-badge-price';
+        badge.textContent = `$${skin.price}`;
+      }
+
+      const prevCanvas = document.createElement('canvas');
+      prevCanvas.width = 88;
+      prevCanvas.height = 98;
+      prevCanvas.className = 'skin-preview-canvas';
+      const pCtx = prevCanvas.getContext('2d');
+      drawHeroOnContext(pCtx, 44, 54, 1, 0, 1, false, true, skin.id, 1.25);
+
+      const title = document.createElement('div');
+      title.className = 'skin-title';
+      title.textContent = skin.name;
+
+      const desc = document.createElement('div');
+      desc.className = 'skin-desc';
+      desc.innerHTML = skin.creatorOnly
+        ? `${skin.desc}<br><strong style="color:#fde047;">Nota: Es la skin del creador y solo él la tiene.</strong>`
+        : skin.desc;
+
+      const btn = document.createElement('button');
+      if (isEquipped) {
+        btn.className = 'skin-action-btn equipped-btn';
+        btn.textContent = 'Equipada';
+      } else if (isOwned) {
+        btn.className = 'skin-action-btn';
+        btn.textContent = 'Equipar Skin';
+        btn.addEventListener('click', () => {
+          ensureAudio();
+          playPickup();
+          saveData.selectedSkin = skin.id;
+          persistSave();
+          renderSkinsModal();
+          updateLobbyUI();
+        });
+      } else if (skin.secretUnlock === 'wave10') {
+        btn.className = 'skin-action-btn locked-btn';
+        btn.textContent = 'Vence al villano en Oleada 10';
+      } else if (skin.secretUnlock === 'wave20') {
+        btn.className = 'skin-action-btn locked-btn';
+        btn.textContent = 'Vence al villano en Oleada 20';
+      } else if (skin.secretUnlock === 'wave100') {
+        btn.className = 'skin-action-btn locked-btn';
+        btn.textContent = 'Llega a la Oleada 100';
+      } else if (saveData.cash >= skin.price) {
+        btn.className = 'skin-action-btn buy-btn';
+        btn.textContent = `Comprar ($${skin.price})`;
+        btn.addEventListener('click', () => {
+          ensureAudio();
+          playPickup();
+          saveData.cash -= skin.price;
+          if (!saveData.ownedSkins.includes(skin.id)) saveData.ownedSkins.push(skin.id);
+          saveData.selectedSkin = skin.id;
+          persistSave();
+          renderSkinsModal();
+          updateLobbyUI();
+        });
+      } else {
+        btn.className = 'skin-action-btn locked-btn';
+        btn.textContent = `Faltan $${skin.price - saveData.cash}`;
+      }
+
+      card.appendChild(badge);
+      card.appendChild(prevCanvas);
+      card.appendChild(title);
+      card.appendChild(desc);
+      card.appendChild(btn);
+      skinsGrid.appendChild(card);
+    }
+  }
+
+  function renderAchievementsModal() {
+    updateAllWalletBadges();
+    achievementsList.innerHTML = '';
+    const items = [
+      {
+        title: 'Defensor de Metrópolis',
+        desc: 'Derriba criaturas de meteorito para acumular puntaje y dinero.',
+        current: saveData.totalMeteorKills,
+        target: 100,
+        reward: 'Progreso Guardado'
+      },
+      {
+        title: 'Cazador del Villano Calvo',
+        desc: 'Derrota a los Villanos Calvos que aparecen al final de cada oleada.',
+        current: saveData.villainsDefeated,
+        target: 5,
+        reward: '+Bono en Combate'
+      },
+      {
+        title: 'Guardia de Alta Oleada',
+        desc: 'Alcanza oleadas superiores en la ciudad nocturna.',
+        current: saveData.maxWaveReached,
+        target: 5,
+        reward: `Oleada Máx: ${saveData.maxWaveReached}`
+      },
+      {
+        title: 'Easter Egg Secreto: Lana Lang (Oleada 10)',
+        desc: 'Al matar al villano en la oleada 10 aparece Lana Lang y desbloqueas su skin.',
+        current: saveData.ownedSkins.includes('lana_lang') ? 10 : Math.min(9, saveData.maxWaveReached),
+        target: 10,
+        reward: saveData.ownedSkins.includes('lana_lang') ? '✓ Skin Lana Lang' : 'Bloqueado (Oleada 10)'
+      },
+      {
+        title: 'Easter Egg Secreto: Louisa Jane (Oleada 20)',
+        desc: 'Al matar al villano en la oleada 20 aparece Louisa Jane y desbloqueas su skin.',
+        current: saveData.ownedSkins.includes('louis_lane') ? 20 : Math.min(19, saveData.maxWaveReached),
+        target: 20,
+        reward: saveData.ownedSkins.includes('louis_lane') ? '✓ Skin Louisa Jane' : 'Bloqueado (Oleada 20)'
+      },
+      {
+        title: 'Logro Secreto Supremo: Kal-El con Efectos (Oleada 100)',
+        desc: 'Alcanza la oleada 100 para desbloquear la skin de Kal-El con efectos.',
+        current: saveData.ownedSkins.includes('kal_el_effects') ? 100 : Math.min(99, saveData.maxWaveReached),
+        target: 100,
+        reward: saveData.ownedSkins.includes('kal_el_effects') ? '✓ Skin Kal-El Efectos' : 'Bloqueado (Oleada 100)'
+      }
+    ];
+    for (const it of items) {
+      const pct = Math.min(100, (it.current / it.target) * 100);
+      const done = it.current >= it.target;
+      const card = document.createElement('div');
+      card.className = 'ach-card';
+      card.innerHTML = `
+        <div class="ach-header">
+          <div class="ach-title">${it.title}</div>
+          <div class="ach-reward ${done ? 'done' : ''}">${it.reward}</div>
+        </div>
+        <div class="ach-desc">${it.desc}</div>
+        <div class="ach-progress-row">
+          <div class="ach-track"><div class="ach-fill" style="width:${pct}%"></div></div>
+          <div class="ach-count">${Math.min(it.current, it.target)} / ${it.target}</div>
+        </div>
+      `;
+      achievementsList.appendChild(card);
+    }
+  }
+
+  function addFloatingText(x, y, text, color = '#ffffff') {
+    floatingTexts.push({ x, y, text, color, life: 0.9, maxLife: 0.9, vy: -36 });
+  }
+
+  function spawnParticles(x, y, count, colors, speedMin, speedMax, sizeMin, sizeMax, lifeMax = 0.6) {
+    for (let i = 0; i < count; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = speedMin + Math.random() * (speedMax - speedMin);
+      const life = lifeMax * (0.45 + Math.random() * 0.65);
+      particles.push({
+        x, y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        size: sizeMin + Math.random() * (sizeMax - sizeMin),
+        color: colors[Math.floor(Math.random() * colors.length)],
+        life, maxLife: life, drag: 0.92
+      });
+    }
+  }
+
+  function createRockPolygon(radius, sides = 8) {
+    const pts = [];
+    for (let i = 0; i < sides; i++) {
+      const a = (i / sides) * Math.PI * 2;
+      const r = radius * (0.76 + Math.random() * 0.34);
+      pts.push({ x: Math.cos(a) * r, y: Math.sin(a) * r });
+    }
+    return pts;
+  }
+
+  function spawnRockEnemy() {
+    const edge = Math.floor(Math.random() * 4);
+    let x = 0, y = 0;
+    const pad = 36;
+    if (edge === 0) { x = Math.random() * width; y = -pad; }
+    else if (edge === 1) { x = width + pad; y = Math.random() * height; }
+    else if (edge === 2) { x = Math.random() * width; y = height + pad; }
+    else { x = -pad; y = Math.random() * height; }
+
+    const roll = Math.random();
+    let type = 'striker';
+    if (state.wave >= 2 && roll > 0.72) type = 'colossus';
+    else if (roll > 0.45) type = 'thrower';
+
+    const waveScale = 1 + (state.wave - 1) * 0.14;
+    if (type === 'striker') {
+      enemies.push({
+        type, x, y, vx: 0, vy: 0, radius: 21,
+        hp: Math.round(42 * waveScale), maxHp: Math.round(42 * waveScale),
+        speed: (120 + Math.random() * 34) * (1 + (state.wave - 1) * 0.05),
+        damage: 14, score: 120, cashReward: 12,
+        poly: createRockPolygon(21, 7),
+        rot: Math.random() * Math.PI * 2, rotSpeed: (Math.random() - 0.5) * 2.2,
+        hitFlash: 0, attackCd: 0
+      });
+    } else if (type === 'thrower') {
+      enemies.push({
+        type, x, y, vx: 0, vy: 0, radius: 24,
+        hp: Math.round(55 * waveScale), maxHp: Math.round(55 * waveScale),
+        speed: 78 + Math.random() * 18,
+        damage: 12, score: 165, cashReward: 18,
+        poly: createRockPolygon(24, 8),
+        rot: Math.random() * Math.PI * 2, rotSpeed: (Math.random() - 0.5) * 1.4,
+        hitFlash: 0, attackCd: 1.5 + Math.random() * 1.0
+      });
+    } else {
+      enemies.push({
+        type, x, y, vx: 0, vy: 0, radius: 35,
+        hp: Math.round(135 * waveScale), maxHp: Math.round(135 * waveScale),
+        speed: 55 + Math.random() * 12,
+        damage: 24, score: 300, cashReward: 30,
+        poly: createRockPolygon(35, 9),
+        rot: Math.random() * Math.PI * 2, rotSpeed: (Math.random() - 0.5) * 0.9,
+        hitFlash: 0, attackCd: 2.2
+      });
+    }
+  }
+
+  function triggerSuperForce() {
+    if (player.forceEnergy < 35) {
+      addFloatingText(player.x, player.y - 30, 'SIN FUERZA', '#ffbe3b');
+      return;
+    }
+    player.forceEnergy = Math.max(0, player.forceEnergy - 35);
+    playForceBoom();
+    state.shake = Math.max(state.shake, 16);
+    const blastRadius = 185;
+    shockwaves.push({
+      x: player.x, y: player.y, r: 18, maxR: blastRadius,
+      life: 0.36, maxLife: 0.36, color: '#ffbe3b'
+    });
+    spawnParticles(player.x, player.y, 30, ['#ffbe3b', '#ff7b00', '#58b4ff', '#d6e4f0'], 110, 370, 3, 7.5, 0.55);
+
+    for (let i = rockProjectiles.length - 1; i >= 0; i--) {
+      const rp = rockProjectiles[i];
+      if (Math.hypot(rp.x - player.x, rp.y - player.y) <= blastRadius + rp.radius) {
+        rockProjectiles.splice(i, 1);
+      }
+    }
+    for (let i = enemies.length - 1; i >= 0; i--) {
+      const en = enemies[i];
+      const dx = en.x - player.x;
+      const dy = en.y - player.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      if (dist <= blastRadius + en.radius) {
+        const knock = en.type === 'bald_villain' ? 140 : 520;
+        en.vx += (dx / dist) * knock;
+        en.vy += (dy / dist) * knock;
+        damageEnemy(i, state.forceDamage, true);
+      }
+    }
+    updateHud();
+  }
+
+  function damageEnemy(index, amount, fromForce = false) {
+    const en = enemies[index];
+    if (!en) return;
+    en.hp -= amount;
+    en.hitFlash = 0.08;
+
+    if (en.hp <= 0) {
+      state.kills += 1;
+      saveData.totalMeteorKills += 1;
+      if (en.type === 'bald_villain') {
+        saveData.villainsDefeated += 1;
+        if (state.wave === 10) {
+          unlockSecretSkin('lana_lang', '¡LANA LANG APARECE Y SE DESBLOQUEA!');
+          shockwaves.push({
+            x: en.x, y: en.y, r: 16, maxR: 130,
+            life: 0.55, maxLife: 0.55, color: '#7dd3fc'
+          });
+          spawnParticles(en.x, en.y, 26, ['#7dd3fc', '#f472b6', '#ffffff'], 80, 260, 3, 6.5, 0.75);
+        } else if (state.wave === 20) {
+          unlockSecretSkin('louis_lane', '¡LOUISA JANE APARECE Y SE DESBLOQUEA!');
+          shockwaves.push({
+            x: en.x, y: en.y, r: 16, maxR: 145,
+            life: 0.6, maxLife: 0.6, color: '#ef4444'
+          });
+          spawnParticles(en.x, en.y, 30, ['#ef4444', '#fbbf24', '#ffffff'], 90, 290, 3, 7, 0.8);
+        }
+        if (state.wave >= 100) {
+          unlockSecretSkin('kal_el_effects', '¡KAL-EL CON EFECTOS DESBLOQUEADO!');
+        }
+      }
+
+      const cashEarned = en.cashReward || 15;
+      saveData.cash += cashEarned;
+      persistSave();
+
+      state.combo += 1;
+      state.comboTimer = 2.7;
+      const mult = 1 + Math.min(state.combo - 1, 12) * 0.15;
+      const pts = Math.round(en.score * mult);
+      state.score += pts;
+      if (state.score > saveData.bestScore) {
+        saveData.bestScore = state.score;
+        persistSave();
+      }
+
+      const heavy = en.type === 'colossus' || en.type === 'bald_villain' || fromForce;
+      playRockBreak(heavy);
+      state.shake = Math.max(state.shake, en.type === 'bald_villain' ? 18 : 8);
+
+      spawnParticles(
+        en.x, en.y, en.type === 'bald_villain' ? 42 : 18,
+        ['#ff2a55', '#4ade80', '#ffd166', '#38bdf8', '#94a3b8'],
+        70, 340, 3, 8, 0.7
+      );
+
+      addFloatingText(en.x, en.y - 14, `+${pts}  +$${cashEarned}`, '#4ade80');
+
+      // Dinero recolectable físico en el suelo
+      pickups.push({
+        x: en.x,
+        y: en.y,
+        kind: 'cash',
+        amount: cashEarned,
+        life: 11,
+        pulse: Math.random() * Math.PI * 2
+      });
+
+      if (Math.random() < 0.22) {
+        pickups.push({
+          x: en.x + 14,
+          y: en.y + 8,
+          kind: player.hp < player.maxHp * 0.65 ? 'hp' : 'energy',
+          life: 9.5,
+          pulse: Math.random() * Math.PI * 2
+        });
+      }
+
+      enemies.splice(index, 1);
+    }
+  }
+
+  function damagePlayer(amount) {
+    if (player.invulnTimer > 0 || state.mode !== 'playing') return;
+    player.hp = Math.max(0, player.hp - amount);
+    player.invulnTimer = 0.65;
+    state.combo = 0;
+    state.shake = Math.max(state.shake, 12);
+    playHitPlayer();
+    addFloatingText(player.x, player.y - 26, `-${amount}`, '#ff4d6d');
+    if (player.hp <= 0) triggerGameOver();
+  }
+
+  function triggerGameOver() {
+    state.mode = 'gameover';
+    player.isLasering = false;
+    player.isSuperSpeed = false;
+    bossBarWrap.classList.remove('visible');
+    if (state.score > saveData.bestScore) saveData.bestScore = state.score;
+    persistSave();
+    finalScoreEl.textContent = String(state.score);
+    finalCashEl.textContent = `$${saveData.cash.toLocaleString('es-MX')}`;
+    finalWaveEl.textContent = String(state.wave);
+    bestScoreEl.textContent = String(saveData.bestScore);
+    gameOverOverlay.classList.remove('hidden');
+    updateHud();
+  }
+
+  function findClosestEnemyAngle() {
+    if (!enemies.length) return null;
+    let bestDist = Infinity;
+    let bestAngle = null;
+    for (const en of enemies) {
+      const d = Math.hypot(en.x - player.x, en.y - player.y);
+      if (d < bestDist) {
+        bestDist = d;
+        bestAngle = Math.atan2(en.y - (player.y - 6), en.x - player.x);
+      }
+    }
+    return bestAngle;
+  }
+
+  function updateCityTraffic(dt) {
+    for (const car of cityCars) {
+      car.x += car.vx * dt;
+      if (car.dir > 0 && car.x > width + 80) car.x = -80;
+      else if (car.dir < 0 && car.x < -80) car.x = width + 80;
+    }
+  }
+
+  function update(dt) {
+    state.time += dt;
+    if (state.mode !== 'paused') updateCityTraffic(dt);
+    if (state.mode !== 'playing') return;
+
+    if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 36);
+    if (state.waveBannerTimer > 0) state.waveBannerTimer = Math.max(0, state.waveBannerTimer - dt);
+    if (state.combo > 0) {
+      state.comboTimer -= dt;
+      if (state.comboTimer <= 0) state.combo = 0;
+    }
+    if (player.invulnTimer > 0) player.invulnTimer = Math.max(0, player.invulnTimer - dt);
+
+    let mx = touchInput.moveX;
+    let my = touchInput.moveY;
+    if (keys['KeyA'] || keys['ArrowLeft']) mx -= 1;
+    if (keys['KeyD'] || keys['ArrowRight']) mx += 1;
+    if (keys['KeyW'] || keys['ArrowUp']) my -= 1;
+    if (keys['KeyS'] || keys['ArrowDown']) my += 1;
+    const mag = Math.hypot(mx, my);
+    if (mag > 1) { mx /= mag; my /= mag; }
+
+    const wantsSpeed = Boolean(keys['ShiftLeft'] || keys['ShiftRight'] || touchInput.speed);
+    if (wantsSpeed && player.speedEnergy > 4 && (mag > 0.05 || player.isSuperSpeed)) {
+      player.isSuperSpeed = true;
+      player.speedEnergy = Math.max(0, player.speedEnergy - dt * 33);
+      if (player.speedEnergy <= 0) player.isSuperSpeed = false;
+    } else {
+      player.isSuperSpeed = false;
+      player.speedEnergy = Math.min(player.maxSpeedEnergy, player.speedEnergy + dt * 22 * state.energyRegenMult);
+    }
+
+    player.forceEnergy = Math.min(player.maxForceEnergy, player.forceEnergy + dt * 11.5 * state.energyRegenMult);
+
+    const moveSpeed = player.isSuperSpeed ? 475 : 238;
+    player.vx += (mx * moveSpeed - player.vx) * Math.min(1, dt * (player.isSuperSpeed ? 22 : 15));
+    player.vy += (my * moveSpeed - player.vy) * Math.min(1, dt * (player.isSuperSpeed ? 22 : 15));
+    player.x += player.vx * dt;
+    player.y += player.vy * dt;
+
+    const margin = player.radius + 8;
+    player.x = Math.max(margin, Math.min(width - margin, player.x));
+    player.y = Math.max(margin + 52, Math.min(height - margin, player.y));
+
+    if (Math.hypot(player.vx, player.vy) > 15) {
+      player.stepPhase += dt * (player.isSuperSpeed ? 24 : 11);
+    }
+
+    if (player.isSuperSpeed && Math.hypot(player.vx, player.vy) > 80 && Math.random() < 0.75) {
+      afterimages.push({ x: player.x, y: player.y, facing: player.facing, life: 0.24, maxLife: 0.24 });
+    }
+
+    const isTouchActive = document.body.classList.contains('is-touch');
+    if (pointer.hasMoved && !isTouchActive) {
+      player.aimAngle = Math.atan2(pointer.y - (player.y - 6), pointer.x - player.x);
+    } else if (mag > 0.12) {
+      player.aimAngle = Math.atan2(my, mx);
+    } else if (isTouchActive && touchInput.laser) {
+      const autoAng = findClosestEnemyAngle();
+      if (autoAng !== null) player.aimAngle = autoAng;
+    }
+    if (Math.abs(Math.cos(player.aimAngle)) > 0.08) {
+      player.facing = Math.cos(player.aimAngle) >= 0 ? 1 : -1;
+    }
+
+    player.isLasering = Boolean(keys['Space'] || pointer.leftDown || touchInput.laser);
+    if (player.isLasering) {
+      playLaserPulse();
+      const startX = player.x + Math.cos(player.aimAngle) * 8;
+      const startY = player.y - 6 + Math.sin(player.aimAngle) * 8;
+      const maxLen = Math.max(width, height) * 0.92;
+      const dirX = Math.cos(player.aimAngle);
+      const dirY = Math.sin(player.aimAngle);
+      let bestT = maxLen;
+      let hitEnemyIndex = -1;
+
+      for (let i = 0; i < enemies.length; i++) {
+        const en = enemies[i];
+        const fx = en.x - startX;
+        const fy = en.y - startY;
+        const proj = fx * dirX + fy * dirY;
+        if (proj >= 0 && proj <= bestT) {
+          const perpSq = (fx * fx + fy * fy) - proj * proj;
+          const beamRadius = en.radius + 9;
+          if (perpSq <= beamRadius * beamRadius) {
+            bestT = proj;
+            hitEnemyIndex = i;
+          }
+        }
+      }
+      player.laserEndX = startX + dirX * bestT;
+      player.laserEndY = startY + dirY * bestT;
+      spawnParticles(player.laserEndX, player.laserEndY, 2, ['#ff2a55', '#ff9ebb', '#ffffff'], 40, 170, 2, 4.5, 0.22);
+      if (hitEnemyIndex !== -1) {
+        damageEnemy(hitEnemyIndex, dt * state.laserDps, false);
+        state.shake = Math.max(state.shake, 2.2);
+      }
+    }
+
+    // Spawnear enemigos normales y, al terminar los enemigos de oleada, invocar al Villano Calvo
+    if (state.waveToSpawn > 0) {
+      state.spawnTimer -= dt;
+      if (state.spawnTimer <= 0) {
+        spawnRockEnemy();
+        state.waveToSpawn -= 1;
+        state.spawnTimer = Math.max(0.3, 1.0 - state.wave * 0.06);
+      }
+    } else if (!state.baldVillainSpawnedThisWave) {
+      state.baldVillainSpawnedThisWave = true;
+      spawnBaldVillainForWave(state.wave);
+    } else if (enemies.length === 0) {
+      openUpgradeMenu();
+      return;
+    }
+
+    for (let i = enemies.length - 1; i >= 0; i--) {
+      const en = enemies[i];
+      if (en.hitFlash > 0) en.hitFlash = Math.max(0, en.hitFlash - dt);
+      en.rot += (en.rotSpeed || 0) * dt;
+
+      const dx = player.x - en.x;
+      const dy = player.y - en.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      const nx = dx / dist;
+      const ny = dy / dist;
+
+      if (en.type === 'bald_villain') {
+        en.vx += (nx * en.speed - en.vx) * Math.min(1, dt * 4.5);
+        en.vy += (ny * en.speed - en.vy) * Math.min(1, dt * 4.5);
+        en.burstCd -= dt;
+        if (en.burstCd <= 0) {
+          en.burstCd = 2.6;
+          const baseAng = Math.atan2(dy, dx);
+          [-0.24, 0, 0.24].forEach(off => {
+            const ang = baseAng + off;
+            rockProjectiles.push({
+              x: en.x + Math.cos(ang) * (en.radius + 8),
+              y: en.y + Math.sin(ang) * (en.radius + 8),
+              vx: Math.cos(ang) * 260,
+              vy: Math.sin(ang) * 260,
+              radius: 10,
+              damage: 15,
+              rot: Math.random() * Math.PI * 2,
+              life: 3.5
+            });
+          });
+        }
+      } else if (en.type === 'thrower') {
+        const desiredDist = 230;
+        let moveFactor = 0;
+        if (dist > desiredDist + 35) moveFactor = 1;
+        else if (dist < desiredDist - 35) moveFactor = -0.5;
+        en.vx += (nx * en.speed * moveFactor - en.vx) * Math.min(1, dt * 6);
+        en.vy += (ny * en.speed * moveFactor - en.vy) * Math.min(1, dt * 6);
+        en.attackCd -= dt;
+        if (en.attackCd <= 0 && dist < 560) {
+          en.attackCd = Math.max(1.25, 2.3 - state.wave * 0.08);
+          const projSpeed = 240 + state.wave * 10;
+          rockProjectiles.push({
+            x: en.x + nx * (en.radius + 6),
+            y: en.y + ny * (en.radius + 6),
+            vx: nx * projSpeed, vy: ny * projSpeed,
+            radius: 9, damage: en.damage, rot: Math.random() * Math.PI * 2, life: 3.2
+          });
+        }
+      } else {
+        en.vx += (nx * en.speed - en.vx) * Math.min(1, dt * 6.5);
+        en.vy += (ny * en.speed - en.vy) * Math.min(1, dt * 6.5);
+      }
+
+      en.x += en.vx * dt;
+      en.y += en.vy * dt;
+
+      if (dist < player.radius + en.radius - 3) {
+        if (player.isSuperSpeed) {
+          en.vx += nx * (en.type === 'bald_villain' ? 110 : 300);
+          en.vy += ny * (en.type === 'bald_villain' ? 110 : 300);
+          damageEnemy(i, dt * 85, true);
+        } else {
+          damagePlayer(en.damage);
+          en.vx -= nx * (en.type === 'bald_villain' ? 50 : 160);
+          en.vy -= ny * (en.type === 'bald_villain' ? 50 : 160);
+        }
+      }
+    }
+
+    for (let i = rockProjectiles.length - 1; i >= 0; i--) {
+      const rp = rockProjectiles[i];
+      rp.x += rp.vx * dt;
+      rp.y += rp.vy * dt;
+      rp.rot += dt * 7;
+      rp.life -= dt;
+      if (rp.life <= 0 || rp.x < -40 || rp.x > width + 40 || rp.y < -40 || rp.y > height + 40) {
+        rockProjectiles.splice(i, 1);
+        continue;
+      }
+      if (Math.hypot(player.x - rp.x, player.y - rp.y) < player.radius + rp.radius - 2) {
+        if (!player.isSuperSpeed) damagePlayer(rp.damage);
+        rockProjectiles.splice(i, 1);
+      }
+    }
+
+    for (let i = pickups.length - 1; i >= 0; i--) {
+      const pk = pickups[i];
+      pk.life -= dt;
+      pk.pulse += dt * 6;
+      if (pk.life <= 0) { pickups.splice(i, 1); continue; }
+      if (Math.hypot(player.x - pk.x, player.y - pk.y) < player.radius + 26) {
+        playPickup();
+        if (pk.kind === 'cash') {
+          const bonus = pk.amount || 10;
+          saveData.cash += bonus;
+          persistSave();
+          addFloatingText(pk.x, pk.y - 12, `+$${bonus}`, '#4ade80');
+        } else if (pk.kind === 'hp') {
+          player.hp = Math.min(player.maxHp, player.hp + 22);
+          addFloatingText(pk.x, pk.y - 10, '+22 SALUD', '#6ef7a8');
+        } else {
+          player.speedEnergy = Math.min(player.maxSpeedEnergy, player.speedEnergy + 40);
+          player.forceEnergy = Math.min(player.maxForceEnergy, player.forceEnergy + 40);
+          addFloatingText(pk.x, pk.y - 10, '+PODER', '#6ec6ff');
+        }
+        pickups.splice(i, 1);
+      }
+    }
+
+    for (let i = afterimages.length - 1; i >= 0; i--) {
+      afterimages[i].life -= dt;
+      if (afterimages[i].life <= 0) afterimages.splice(i, 1);
+    }
+    for (let i = shockwaves.length - 1; i >= 0; i--) {
+      const sw = shockwaves[i];
+      sw.life -= dt;
+      const p = 1 - Math.max(0, sw.life / sw.maxLife);
+      sw.r = 18 + (sw.maxR - 18) * (1 - Math.pow(1 - p, 2.4));
+      if (sw.life <= 0) shockwaves.splice(i, 1);
+    }
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const pt = particles[i];
+      pt.life -= dt;
+      pt.vx *= Math.pow(pt.drag, dt * 60);
+      pt.vy *= Math.pow(pt.drag, dt * 60);
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+      if (pt.life <= 0) particles.splice(i, 1);
+    }
+    for (let i = floatingTexts.length - 1; i >= 0; i--) {
+      const ft = floatingTexts[i];
+      ft.life -= dt;
+      ft.y += ft.vy * dt;
+      if (ft.life <= 0) floatingTexts.splice(i, 1);
+    }
+
+    updateHud();
+  }
+
+  function updateHud() {
+    const hpPct = Math.max(0, (player.hp / player.maxHp) * 100);
+    const spdPct = Math.max(0, (player.speedEnergy / player.maxSpeedEnergy) * 100);
+    const frcPct = Math.max(0, (player.forceEnergy / player.maxForceEnergy) * 100);
+    hpFill.style.width = `${hpPct}%`;
+    spdFill.style.width = `${spdPct}%`;
+    frcFill.style.width = `${frcPct}%`;
+    hpText.textContent = `${Math.ceil(player.hp)}/${player.maxHp}`;
+    spdText.textContent = `${Math.round(spdPct)}%`;
+    frcText.textContent = `${Math.round(frcPct)}%`;
+    lowHpVignette.style.opacity = state.mode === 'playing' && hpPct <= 30 ? '1' : '0';
+
+    waveText.textContent = `Oleada ${state.wave}`;
+    scoreText.textContent = state.score.toLocaleString('es-MX');
+    cashHudText.textContent = `$${saveData.cash.toLocaleString('es-MX')}`;
+    comboText.textContent = state.combo > 1 ? `COMBO x${state.combo}` : '';
+
+    const activeVillain = enemies.find(e => e.type === 'bald_villain');
+    if (activeVillain && (state.mode === 'playing' || state.mode === 'paused')) {
+      const bPct = Math.max(0, (activeVillain.hp / activeVillain.maxHp) * 100);
+      bossBarWrap.classList.add('visible');
+      bossNameEl.textContent = activeVillain.name;
+      bossHpTextEl.textContent = `${Math.ceil(bPct)}%`;
+      bossHpFillEl.style.width = `${bPct}%`;
+    } else {
+      bossBarWrap.classList.remove('visible');
+    }
+  }
+
+  function drawBackground() {
+    const grad = ctx.createRadialGradient(width * 0.5, height * 0.25, 40, width * 0.5, height * 0.5, Math.max(width, height) * 0.85);
+    grad.addColorStop(0, '#102e61');
+    grad.addColorStop(0.55, '#071630');
+    grad.addColorStop(1, '#030812');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, width, height);
+
+    const roadTop = Math.max(145, height * 0.36);
+    const roadBottom = Math.min(height - 28, height * 0.86);
+
+    ctx.fillStyle = '#142138';
+    ctx.fillRect(0, roadTop - 16, width, 16);
+
+    const roadGrad = ctx.createLinearGradient(0, roadTop, 0, roadBottom);
+    roadGrad.addColorStop(0, '#0b1322');
+    roadGrad.addColorStop(0.5, '#0e182b');
+    roadGrad.addColorStop(1, '#09111f');
+    ctx.fillStyle = roadGrad;
+    ctx.fillRect(0, roadTop, width, roadBottom - roadTop);
+
+    const midRoadY = (roadTop + roadBottom) * 0.5;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(250, 204, 21, 0.42)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([22, 18]);
+    ctx.lineDashOffset = -(state.time * 18) % 40;
+    ctx.beginPath();
+    ctx.moveTo(0, midRoadY);
+    ctx.lineTo(width, midRoadY);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.fillStyle = '#16243d';
+    ctx.fillRect(0, roadBottom, width, height - roadBottom);
+
+    for (const b of bgBuildings) {
+      const by = roadTop - 16 - b.h;
+      ctx.fillStyle = b.facadeColor;
+      ctx.fillRect(b.x, by, b.w, b.h);
+      ctx.strokeStyle = 'rgba(72, 165, 255, 0.25)';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(b.x, by, b.w, b.h);
+      for (const win of b.windows) {
+        const wx = b.x + win.rx;
+        const wy = by + win.ry;
+        if (wx + 8 < b.x + b.w - 6 && wy + 10 < by + b.h - 8) {
+          ctx.fillStyle = win.lit ? (win.warm ? 'rgba(253, 224, 71, 0.55)' : 'rgba(125, 211, 252, 0.45)') : 'rgba(15, 26, 46, 0.8)';
+          ctx.fillRect(wx, wy, 8, 10);
+        }
+      }
+      if (b.hasSign) {
+        const sx = b.x + 8;
+        const sy = by + b.h - 32;
+        const sw = Math.min(b.w - 16, 56);
+        ctx.fillStyle = 'rgba(4, 10, 22, 0.88)';
+        ctx.strokeStyle = b.signColor;
+        drawRoundedRect(ctx, sx, sy, sw, 18, 4);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = b.signColor;
+        ctx.font = '900 9px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(b.signText, sx + sw * 0.5, sy + 9.5);
+      }
+    }
+
+    for (const sp of streetProps) {
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(sp.x, sp.topLampY);
+      ctx.lineTo(sp.x, sp.topLampY - 26);
+      ctx.lineTo(sp.x + 10, sp.topLampY - 26);
+      ctx.stroke();
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(sp.benchX, sp.benchY + 4, 26, 6);
+      ctx.fillStyle = '#92400e';
+      ctx.fillRect(sp.benchX - 1, sp.benchY + 1, 28, 4);
+    }
+
+    for (const l of bgLights) {
+      const pulse = 0.72 + 0.28 * Math.sin(state.time * l.speed + l.phase);
+      const lx = l.x + Math.cos(state.time * 0.5 + l.phase) * 26;
+      const ly = l.y + Math.sin(state.time * 0.7 + l.phase) * 14;
+      const g = ctx.createRadialGradient(lx, ly, 4, lx, ly, l.r * pulse);
+      g.addColorStop(0, l.hue === 348 ? 'rgba(255, 42, 85, 0.14)' : 'rgba(56, 165, 255, 0.18)');
+      g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(lx, ly, l.r * pulse, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function drawCityCars() {
+    for (const car of cityCars) {
+      ctx.save();
+      ctx.translate(car.x, car.y);
+      ctx.scale(car.dir, 1);
+      ctx.fillStyle = car.color;
+      ctx.strokeStyle = 'rgba(226, 238, 252, 0.35)';
+      ctx.lineWidth = 1.2;
+      drawRoundedRect(ctx, -car.w * 0.5, -car.h * 0.5, car.w, car.h, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#0f172a';
+      drawRoundedRect(ctx, -car.w * 0.22, -car.h * 0.36, car.w * 0.46, car.h * 0.72, 4);
+      ctx.fill();
+      ctx.fillStyle = '#fef08a';
+      ctx.fillRect(car.w * 0.5 - 3, -car.h * 0.36, 3, 5);
+      ctx.fillRect(car.w * 0.5 - 3, car.h * 0.36 - 5, 3, 5);
+      ctx.restore();
+    }
+  }
+
+  // Renderizado de las skins de Clark y del Villano Calvo
+  function drawHeroOnContext(targetCtx, x, y, facing, stepPhase, alpha = 1, tintBlue = false, isLasering = false, skinId = 'clark_tuxedo', scaleFactor = 1) {
+    targetCtx.save();
+    targetCtx.translate(x, y);
+    targetCtx.scale(scaleFactor, scaleFactor);
+    targetCtx.globalAlpha = alpha;
+
+    targetCtx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+    targetCtx.beginPath();
+    targetCtx.ellipse(0, 22, 18, 6, 0, 0, Math.PI * 2);
+    targetCtx.fill();
+
+    targetCtx.scale(facing, 1);
+    const stride = Math.sin(stepPhase) * 6;
+
+    // Piernas
+    targetCtx.strokeStyle = skinId === 'clark_red_jacket' ? '#1e3a8a' : '#0d111a';
+    targetCtx.lineWidth = 6;
+    targetCtx.lineCap = 'round';
+    targetCtx.beginPath();
+    targetCtx.moveTo(-4, 8);
+    targetCtx.lineTo(-4 - stride, 21);
+    targetCtx.moveTo(5, 8);
+    targetCtx.lineTo(5 + stride, 21);
+    targetCtx.stroke();
+
+    if (skinId === 'clark_tuxedo') {
+      // Clark con Traje de Gala (imagen 253170.jpg): esmoquin negro, camisa blanca, moño negro y rosa blanca
+      targetCtx.fillStyle = '#0b0f17';
+      targetCtx.strokeStyle = '#60a5fa';
+      targetCtx.lineWidth = 1.4;
+      drawRoundedRect(targetCtx, -13, -8, 26, 20, 5);
+      targetCtx.fill();
+      targetCtx.stroke();
+
+      targetCtx.fillStyle = '#f8fafc';
+      targetCtx.beginPath();
+      targetCtx.moveTo(-5.5, -8);
+      targetCtx.lineTo(5.5, -8);
+      targetCtx.lineTo(0, 7);
+      targetCtx.closePath();
+      targetCtx.fill();
+
+      // Moño negro
+      targetCtx.fillStyle = '#090d16';
+      targetCtx.beginPath();
+      targetCtx.moveTo(0, -6);
+      targetCtx.lineTo(-4.5, -8.2);
+      targetCtx.lineTo(-4.5, -3.8);
+      targetCtx.closePath();
+      targetCtx.moveTo(0, -6);
+      targetCtx.lineTo(4.5, -8.2);
+      targetCtx.lineTo(4.5, -3.8);
+      targetCtx.closePath();
+      targetCtx.fill();
+
+      // Rosa blanca en solapa
+      targetCtx.fillStyle = '#22c55e';
+      targetCtx.beginPath();
+      targetCtx.ellipse(6.5, -1.5, 3, 1.5, -0.4, 0, Math.PI * 2);
+      targetCtx.fill();
+      targetCtx.fillStyle = '#ffffff';
+      targetCtx.beginPath();
+      targetCtx.arc(6.8, -3, 2.5, 0, Math.PI * 2);
+      targetCtx.fill();
+    } else if (skinId === 'clark_red_jacket') {
+      targetCtx.fillStyle = '#dc2626';
+      targetCtx.strokeStyle = '#fca5a5';
+      targetCtx.lineWidth = 1.4;
+      drawRoundedRect(targetCtx, -13, -8, 26, 20, 5);
+      targetCtx.fill();
+      targetCtx.stroke();
+      targetCtx.fillStyle = '#2563eb';
+      targetCtx.fillRect(-4.5, -7, 9, 17);
+    } else if (skinId === 'casual_green') {
+      targetCtx.fillStyle = '#333b48';
+      targetCtx.strokeStyle = '#22c55e';
+      targetCtx.lineWidth = 1.6;
+      drawRoundedRect(targetCtx, -13, -8, 26, 20, 5);
+      targetCtx.fill();
+      targetCtx.stroke();
+      targetCtx.fillStyle = '#4ade80';
+      targetCtx.beginPath();
+      targetCtx.moveTo(0, -3);
+      targetCtx.lineTo(5, 3.5);
+      targetCtx.lineTo(0, 9);
+      targetCtx.lineTo(-5, 3.5);
+      targetCtx.closePath();
+      targetCtx.fill();
+    } else if (skinId === 'neon_cyber') {
+      targetCtx.fillStyle = '#0c192c';
+      targetCtx.strokeStyle = '#22d3ee';
+      targetCtx.lineWidth = 1.6;
+      drawRoundedRect(targetCtx, -13, -8, 26, 20, 5);
+      targetCtx.fill();
+      targetCtx.stroke();
+      targetCtx.strokeStyle = '#67e8f9';
+      targetCtx.beginPath();
+      targetCtx.moveTo(-8, -3);
+      targetCtx.lineTo(0, 4);
+      targetCtx.lineTo(8, -3);
+      targetCtx.stroke();
+    } else if (skinId === 'clark_trench_s') {
+      // 1000103833.jpg: gabardina negra larga y emblema azul plateado en el pecho
+      targetCtx.fillStyle = '#090d16';
+      targetCtx.strokeStyle = '#60a5fa';
+      targetCtx.lineWidth = 1.4;
+      drawRoundedRect(targetCtx, -14, -8, 28, 27, 5);
+      targetCtx.fill();
+      targetCtx.stroke();
+      targetCtx.fillStyle = '#1e293b';
+      targetCtx.fillRect(-5, -7, 10, 17);
+      targetCtx.strokeStyle = '#93c5fd';
+      targetCtx.lineWidth = 1.5;
+      targetCtx.beginPath();
+      targetCtx.moveTo(-4, -3);
+      targetCtx.lineTo(4, -3);
+      targetCtx.lineTo(0, 4);
+      targetCtx.closePath();
+      targetCtx.stroke();
+    } else if (skinId === 'clark_ember_s') {
+      // 1000103834.gif: abrigo oscuro abierto y marca incandescente naranja-roja en el pecho
+      targetCtx.fillStyle = '#111827';
+      targetCtx.strokeStyle = '#fb923c';
+      targetCtx.lineWidth = 1.4;
+      drawRoundedRect(targetCtx, -14, -8, 28, 22, 5);
+      targetCtx.fill();
+      targetCtx.stroke();
+      targetCtx.fillStyle = '#dfa887';
+      drawRoundedRect(targetCtx, -7, -7, 14, 15, 3);
+      targetCtx.fill();
+      targetCtx.fillStyle = '#ff5722';
+      targetCtx.beginPath();
+      targetCtx.arc(0, 0, 4.2, 0, Math.PI * 2);
+      targetCtx.fill();
+    } else if (skinId === 'clark_go_tee') {
+      // 1000103835.gif: camiseta blanca con estampado rojo "GO" y emblema oscuro
+      targetCtx.fillStyle = '#f8fafc';
+      targetCtx.strokeStyle = '#94a3b8';
+      targetCtx.lineWidth = 1.4;
+      drawRoundedRect(targetCtx, -13, -8, 26, 20, 5);
+      targetCtx.fill();
+      targetCtx.stroke();
+      targetCtx.fillStyle = '#dc2626';
+      targetCtx.font = '900 7px sans-serif';
+      targetCtx.textAlign = 'center';
+      targetCtx.fillText('GO', -2, 2);
+      targetCtx.fillStyle = '#334155';
+      targetCtx.beginPath();
+      targetCtx.arc(5, 0, 2.5, 0, Math.PI * 2);
+      targetCtx.fill();
+    } else if (skinId === 'clark_moto_biker') {
+      // 1000103836.jpg: chaqueta negra de moto, camiseta verde y lentes oscuros
+      targetCtx.fillStyle = '#111318';
+      targetCtx.strokeStyle = '#94a3b8';
+      targetCtx.lineWidth = 1.5;
+      drawRoundedRect(targetCtx, -13, -8, 26, 20, 5);
+      targetCtx.fill();
+      targetCtx.stroke();
+      targetCtx.fillStyle = '#16a34a';
+      targetCtx.fillRect(-4.5, -7, 9, 17);
+    } else if (skinId === 'lana_lang') {
+      // Lana Lang (1000103850.jpg): blusa celeste y cabello castaño largo
+      targetCtx.fillStyle = '#7dd3fc';
+      targetCtx.strokeStyle = '#38bdf8';
+      targetCtx.lineWidth = 1.4;
+      drawRoundedRect(targetCtx, -12, -8, 24, 19, 5);
+      targetCtx.fill();
+      targetCtx.stroke();
+
+      // Cabello largo castaño a los lados
+      targetCtx.fillStyle = '#5c2d16';
+      drawRoundedRect(targetCtx, -12, -18, 6, 22, 3);
+      targetCtx.fill();
+    } else if (skinId === 'louis_lane') {
+      // Louisa Jane / Lois Lane (1000103851.jpg): camiseta roja sin mangas y jeans oscuros
+      targetCtx.fillStyle = '#dc2626';
+      targetCtx.strokeStyle = '#fca5a5';
+      targetCtx.lineWidth = 1.4;
+      drawRoundedRect(targetCtx, -11, -8, 22, 19, 5);
+      targetCtx.fill();
+      targetCtx.stroke();
+
+      // Cabello ondulado castaño dorado
+      targetCtx.fillStyle = '#783f1d';
+      drawRoundedRect(targetCtx, -12, -18, 6, 20, 3);
+      targetCtx.fill();
+    } else if (skinId === 'kal_el_effects') {
+      // Kal-El con Efectos (1000103852.jpg): aura cósmica, camisa oscura de cuello abierto y destellos
+      const auraPulse = 0.72 + 0.28 * Math.sin(state.time * 7);
+      const auraGrad = targetCtx.createRadialGradient(0, -4, 4, 0, -4, 30 * auraPulse);
+      auraGrad.addColorStop(0, 'rgba(56, 189, 248, 0.45)');
+      auraGrad.addColorStop(0.6, 'rgba(255, 36, 73, 0.22)');
+      auraGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      targetCtx.fillStyle = auraGrad;
+      targetCtx.beginPath();
+      targetCtx.arc(0, -4, 30 * auraPulse, 0, Math.PI * 2);
+      targetCtx.fill();
+
+      targetCtx.fillStyle = '#0f172a';
+      targetCtx.strokeStyle = '#38bdf8';
+      targetCtx.lineWidth = 1.6;
+      drawRoundedRect(targetCtx, -14, -9, 28, 21, 5);
+      targetCtx.fill();
+      targetCtx.stroke();
+
+      // Cuello abierto característico
+      targetCtx.strokeStyle = '#93c5fd';
+      targetCtx.lineWidth = 1.5;
+      targetCtx.beginPath();
+      targetCtx.moveTo(-6, -9);
+      targetCtx.lineTo(0, -2);
+      targetCtx.lineTo(6, -9);
+      targetCtx.stroke();
+
+      // Destellos de energía alrededor
+      targetCtx.fillStyle = '#e0f2fe';
+      for (let k = 0; k < 3; k++) {
+        const ang = state.time * 3 + (k * Math.PI * 2) / 3;
+        const sx = Math.cos(ang) * 21;
+        const sy = -6 + Math.sin(ang) * 16;
+        targetCtx.beginPath();
+        targetCtx.arc(sx, sy, 2.2, 0, Math.PI * 2);
+        targetCtx.fill();
+      }
+    } else if (skinId === 'rodrigol') {
+      // Skin exclusiva del creador "rodrigol": playera blanca, cabello ondulado, piel blanca, short de playa Star Wars y chanclas negras
+      // Chanclas negras
+      targetCtx.fillStyle = '#090d16';
+      targetCtx.fillRect(-10 - stride * 0.65, 19, 8, 3.5);
+      targetCtx.fillRect(2 + stride * 0.65, 19, 8, 3.5);
+
+      // Short de playa de Star Wars (azul galáctico con estrellas/sables amarillos y rojos)
+      targetCtx.fillStyle = '#1d4ed8';
+      targetCtx.strokeStyle = '#fde047';
+      targetCtx.lineWidth = 1.2;
+      drawRoundedRect(targetCtx, -12, 6, 24, 9, 3);
+      targetCtx.fill();
+      targetCtx.stroke();
+      targetCtx.fillStyle = '#ef4444';
+      targetCtx.beginPath();
+      targetCtx.arc(-5, 10.5, 2, 0, Math.PI * 2);
+      targetCtx.fill();
+      targetCtx.fillStyle = '#fde047';
+      targetCtx.beginPath();
+      targetCtx.arc(5, 10.5, 2, 0, Math.PI * 2);
+      targetCtx.fill();
+
+      // Playera blanca
+      targetCtx.fillStyle = '#ffffff';
+      targetCtx.strokeStyle = '#cbd5e1';
+      targetCtx.lineWidth = 1.4;
+      drawRoundedRect(targetCtx, -13, -8, 26, 15, 5);
+      targetCtx.fill();
+      targetCtx.stroke();
+    } else if (skinId === 'gala_tuxedo') {
+      // Bóxer azul claro
+      targetCtx.fillStyle = '#93c5fd';
+      targetCtx.strokeStyle = '#3b82f6';
+      targetCtx.lineWidth = 1.3;
+      drawRoundedRect(targetCtx, -12, 5, 24, 9, 3);
+      targetCtx.fill();
+      targetCtx.stroke();
+
+      // Botas marrones de invierno
+      targetCtx.fillStyle = '#78350f';
+      targetCtx.strokeStyle = '#451a03';
+      targetCtx.lineWidth = 1.2;
+      drawRoundedRect(targetCtx, -10 - stride * 0.65, 14, 8, 8, 2);
+      targetCtx.fill();
+      targetCtx.stroke();
+      drawRoundedRect(targetCtx, 2 + stride * 0.65, 14, 8, 8, 2);
+      targetCtx.fill();
+      targetCtx.stroke();
+      targetCtx.fillStyle = '#fde68a';
+      targetCtx.fillRect(-9.5 - stride * 0.65, 14, 7, 2.2);
+      targetCtx.fillRect(2.5 + stride * 0.65, 14, 7, 2.2);
+
+      // Torso descubierto + "S" roja pintada
+      targetCtx.fillStyle = '#dfa887';
+      targetCtx.strokeStyle = '#b47b5c';
+      targetCtx.lineWidth = 1.2;
+      drawRoundedRect(targetCtx, -13, -8, 26, 14, 5);
+      targetCtx.fill();
+      targetCtx.stroke();
+
+      targetCtx.save();
+      targetCtx.strokeStyle = '#ef233c';
+      targetCtx.lineWidth = 2.6;
+      targetCtx.lineCap = 'round';
+      targetCtx.beginPath();
+      targetCtx.moveTo(4.5, -5.8);
+      targetCtx.bezierCurveTo(-5.5, -6.5, -5.5, -0.5, 0.5, -0.5);
+      targetCtx.bezierCurveTo(6.2, -0.5, 6.2, 4.5, -4.5, 4.2);
+      targetCtx.stroke();
+      targetCtx.restore();
+    }
+
+    // Rostro y cabello (piel blanca y cabello ondulado si es 'rodrigol')
+    targetCtx.fillStyle = skinId === 'rodrigol' ? '#f5e6dc' : '#d8a484';
+    targetCtx.beginPath();
+    targetCtx.ellipse(1, -15, 10, 11, 0, 0, Math.PI * 2);
+    targetCtx.fill();
+
+    if (skinId === 'rodrigol') {
+      targetCtx.fillStyle = '#3b2314';
+      targetCtx.beginPath();
+      targetCtx.moveTo(-11, -15);
+      targetCtx.quadraticCurveTo(-13, -24, -6, -27);
+      targetCtx.quadraticCurveTo(0, -31, 6, -27);
+      targetCtx.quadraticCurveTo(13, -24, 11, -15);
+      targetCtx.quadraticCurveTo(7, -20, 3, -19);
+      targetCtx.quadraticCurveTo(0, -22, -3, -19);
+      targetCtx.quadraticCurveTo(-7, -20, -11, -15);
+      targetCtx.fill();
+    } else {
+      targetCtx.fillStyle = '#4a2c18';
+      targetCtx.beginPath();
+      targetCtx.moveTo(-10, -16);
+      targetCtx.quadraticCurveTo(-11, -29, 2, -28);
+      targetCtx.quadraticCurveTo(13, -28, 12, -17);
+      targetCtx.quadraticCurveTo(7, -21, 0, -20);
+      targetCtx.quadraticCurveTo(-5, -21, -10, -16);
+      targetCtx.fill();
+    }
+
+    if (skinId === 'clark_moto_biker') {
+      targetCtx.fillStyle = '#090d16';
+      targetCtx.fillRect(-1, -17, 11, 4.2);
+    }
+    if (isLasering) {
+      targetCtx.fillStyle = '#ff2449';
+      targetCtx.beginPath();
+      targetCtx.arc(6.5, -15, 2.2, 0, Math.PI * 2);
+      targetCtx.fill();
+    }
+
+    targetCtx.restore();
+  }
+
+  function drawHero(x, y, facing, stepPhase, alpha = 1, tintBlue = false, isLasering = false) {
+    drawHeroOnContext(ctx, x, y, facing, stepPhase, alpha, tintBlue, isLasering, saveData.selectedSkin, 1);
+  }
+
+  function drawBaldVillain(en) {
+    ctx.save();
+    ctx.translate(en.x, en.y);
+
+    // Sombra
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+    ctx.beginPath();
+    ctx.ellipse(0, en.radius * 0.85, 24, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Abrigo / chaqueta negra oscura (imagen 1000103755.jpg)
+    ctx.fillStyle = en.hitFlash > 0 ? '#ff8fa3' : '#111622';
+    ctx.strokeStyle = '#ff2a55';
+    ctx.lineWidth = 2.2;
+    drawRoundedRect(ctx, -20, -10, 40, 30, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    // Camisa oscura interior
+    ctx.fillStyle = '#334155';
+    ctx.beginPath();
+    ctx.moveTo(-7, -10);
+    ctx.lineTo(7, -10);
+    ctx.lineTo(0, 8);
+    ctx.closePath();
+    ctx.fill();
+
+    // Cabeza calva brillante
+    ctx.fillStyle = en.hitFlash > 0 ? '#ffd6e0' : '#eac0a2';
+    ctx.strokeStyle = '#b98365';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.ellipse(0, -22, 14, 15, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Reflejo en la calva
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+    ctx.beginPath();
+    ctx.ellipse(-4, -29, 5, 2.4, -0.35, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Mirada seria de villano
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(-7, -23, 4.5, 2.2);
+    ctx.fillRect(2.5, -23, 4.5, 2.2);
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-8, -26);
+    ctx.lineTo(-2, -24.5);
+    ctx.moveTo(8, -26);
+    ctx.lineTo(2, -24.5);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawLaserBeam() {
+    if (!player.isLasering) return;
+    const startX = player.x + Math.cos(player.aimAngle) * 8;
+    const startY = player.y - 6 + Math.sin(player.aimAngle) * 8;
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(255, 25, 68, 0.32)';
+    ctx.lineWidth = 18;
+    ctx.beginPath(); ctx.moveTo(startX, startY); ctx.lineTo(player.laserEndX, player.laserEndY); ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(255, 55, 95, 0.85)';
+    ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.moveTo(startX, startY); ctx.lineTo(player.laserEndX, player.laserEndY); ctx.stroke();
+
+    ctx.strokeStyle = '#fff0f5';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.moveTo(startX, startY); ctx.lineTo(player.laserEndX, player.laserEndY); ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawRockEnemies() {
+    for (const en of enemies) {
+      if (en.type === 'bald_villain') {
+        drawBaldVillain(en);
+        continue;
+      }
+      ctx.save();
+      ctx.translate(en.x, en.y);
+      ctx.rotate(en.rot);
+      ctx.beginPath();
+      en.poly.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
+      ctx.closePath();
+      ctx.fillStyle = en.hitFlash > 0 ? '#ff8fa3' : (en.type === 'colossus' ? '#475569' : '#6c757d');
+      ctx.fill();
+      ctx.lineWidth = 2.2;
+      ctx.strokeStyle = en.type === 'colossus' ? '#ff9e00' : '#94a3b8';
+      ctx.stroke();
+      ctx.fillStyle = '#ff2a4b';
+      ctx.beginPath();
+      ctx.arc(-en.radius * 0.24, -en.radius * 0.1, en.radius * 0.14, 0, Math.PI * 2);
+      ctx.arc(en.radius * 0.24, -en.radius * 0.1, en.radius * 0.14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  function drawProjectiles() {
+    for (const rp of rockProjectiles) {
+      ctx.save();
+      ctx.translate(rp.x, rp.y);
+      ctx.rotate(rp.rot);
+      ctx.fillStyle = '#7f8c9b';
+      ctx.strokeStyle = '#ff6b6b';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      const s = rp.radius;
+      ctx.moveTo(-s, -s * 0.5); ctx.lineTo(0, -s); ctx.lineTo(s, -s * 0.3);
+      ctx.lineTo(s * 0.7, s * 0.8); ctx.lineTo(-s * 0.6, s * 0.7);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  function drawPickups() {
+    for (const pk of pickups) {
+      const scale = 1 + Math.sin(pk.pulse) * 0.12;
+      ctx.save();
+      ctx.translate(pk.x, pk.y);
+      ctx.scale(scale, scale);
+      const color = pk.kind === 'cash' ? '#4ade80' : (pk.kind === 'hp' ? '#38bdf8' : '#facc15');
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 12;
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(0, 0, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#051120';
+      ctx.font = '900 10px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(pk.kind === 'cash' ? '$' : (pk.kind === 'hp' ? '+' : '⚡'), 0, 0.5);
+      ctx.restore();
+    }
+  }
+
+  function drawEffects() {
+    for (const ai of afterimages) {
+      drawHero(ai.x, ai.y, ai.facing, player.stepPhase, (ai.life / ai.maxLife) * 0.45, true, false);
+    }
+    for (const sw of shockwaves) {
+      const alpha = Math.max(0, sw.life / sw.maxLife);
+      ctx.save();
+      ctx.strokeStyle = `rgba(255, 195, 59, ${alpha * 0.9})`;
+      ctx.lineWidth = 5 * alpha + 2;
+      ctx.beginPath(); ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
+    for (const pt of particles) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+      ctx.fillStyle = pt.color;
+      ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+    for (const ft of floatingTexts) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, (ft.life / ft.maxLife) * 1.4);
+      ctx.font = '800 13px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = ft.color;
+      ctx.fillText(ft.text, ft.x, ft.y);
+      ctx.restore();
+    }
+    if (state.waveBannerTimer > 0 && state.mode === 'playing') {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, state.waveBannerTimer * 1.2);
+      ctx.font = '900 28px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#d8efff';
+      ctx.fillText(`OLEADA ${state.wave}`, width * 0.5, height * 0.22);
+      ctx.restore();
+    }
+  }
+
+  function renderCoverArt() {
+    if (coverOverlay.classList.contains('hidden')) return;
+    const w = coverArtCanvas.width;
+    const h = coverArtCanvas.height;
+    coverArtCtx.clearRect(0, 0, w, h);
+
+    const g = coverArtCtx.createLinearGradient(0, 0, w, h);
+    g.addColorStop(0, '#091f46');
+    g.addColorStop(0.5, '#07142d');
+    g.addColorStop(1, '#26091a');
+    coverArtCtx.fillStyle = g;
+    coverArtCtx.fillRect(0, 0, w, h);
+
+    // Siluetas de rascacielos de portada
+    for (let i = 0; i < 12; i++) {
+      const bw = w / 12;
+      const bh = 55 + ((i * 23) % 65);
+      coverArtCtx.fillStyle = '#060e1e';
+      coverArtCtx.fillRect(i * bw, h - bh, bw - 2, bh);
+    }
+
+    // Rayo láser carmesí en portada
+    coverArtCtx.strokeStyle = 'rgba(255, 36, 73, 0.85)';
+    coverArtCtx.lineWidth = 5;
+    coverArtCtx.beginPath();
+    coverArtCtx.moveTo(w * 0.34, h * 0.52);
+    coverArtCtx.lineTo(w * 0.72, h * 0.44);
+    coverArtCtx.stroke();
+
+    // Clark con traje a la izquierda y Villano Calvo a la derecha
+    drawHeroOnContext(coverArtCtx, w * 0.32, h * 0.62, 1, state.time * 3, 1, false, true, saveData.selectedSkin, 1.5);
+
+    coverArtCtx.save();
+    coverArtCtx.translate(w * 0.72, h * 0.62);
+    coverArtCtx.scale(1.5, 1.5);
+    coverArtCtx.fillStyle = '#111622';
+    drawRoundedRect(coverArtCtx, -18, -8, 36, 26, 6);
+    coverArtCtx.fill();
+    coverArtCtx.fillStyle = '#eac0a2';
+    coverArtCtx.beginPath();
+    coverArtCtx.ellipse(0, -18, 11, 12, 0, 0, Math.PI * 2);
+    coverArtCtx.fill();
+    coverArtCtx.restore();
+  }
+
+  const CLARK_LOBBY_SCENES = [
+    { skinId: 'clark_tuxedo', label: 'Escena: Clark Traje de Gala', bg: 'rgba(56, 165, 255, 0.32)' },
+    { skinId: 'clark_red_jacket', label: 'Escena: Clark Chaqueta Roja', bg: 'rgba(239, 68, 68, 0.28)' },
+    { skinId: 'casual_green', label: 'Escena: Clark Casual Metrópolis', bg: 'rgba(34, 197, 94, 0.28)' },
+    { skinId: 'neon_cyber', label: 'Escena: Clark Centinela Nocturno', bg: 'rgba(34, 211, 238, 0.30)' },
+    { skinId: 'gala_tuxedo', label: 'Escena: Clark Maizal "S" Carmesí', bg: 'rgba(255, 36, 73, 0.28)' }
+  ];
+
+  function renderLobbyPreview() {
+    if (startOverlay.classList.contains('hidden')) return;
+    const w = lobbyPreviewCanvas.width;
+    const h = lobbyPreviewCanvas.height;
+    lobbyPreviewCtx.clearRect(0, 0, w, h);
+
+    const sceneIdx = Math.floor(state.time / 2.6) % CLARK_LOBBY_SCENES.length;
+    const scene = CLARK_LOBBY_SCENES[sceneIdx];
+    const captionEl = document.getElementById('lobbySceneCaption');
+    if (captionEl && captionEl.textContent !== scene.label) {
+      captionEl.textContent = scene.label;
+    }
+
+    const pulse = 0.5 + 0.5 * Math.sin(state.time * 3);
+    const glow = lobbyPreviewCtx.createRadialGradient(w * 0.5, h * 0.52, 6, w * 0.5, h * 0.52, 50);
+    glow.addColorStop(0, scene.bg);
+    glow.addColorStop(1, 'rgba(64, 165, 255, 0)');
+    lobbyPreviewCtx.fillStyle = glow;
+    lobbyPreviewCtx.beginPath();
+    lobbyPreviewCtx.arc(w * 0.5, h * 0.52, 50, 0, Math.PI * 2);
+    lobbyPreviewCtx.fill();
+
+    drawHeroOnContext(
+      lobbyPreviewCtx, w * 0.5, h * 0.58 + Math.sin(state.time * 2.8) * 2.5,
+      1, state.time * 4, 1, false, Math.sin(state.time * 2.2) > 0.35,
+      scene.skinId, 1.55
+    );
+  }
+
+  function render() {
+    hudEl.style.visibility = state.mode === 'menu' ? 'hidden' : 'visible';
+    ctx.save();
+    if (state.shake > 0) {
+      ctx.translate((Math.random() - 0.5) * state.shake * 1.6, (Math.random() - 0.5) * state.shake * 1.6);
+    }
+    drawBackground();
+    drawCityCars();
+    drawPickups();
+    drawProjectiles();
+    drawRockEnemies();
+    drawLaserBeam();
+
+    const blinkSkip = player.invulnTimer > 0 && Math.floor(player.invulnTimer * 18) % 2 === 0;
+    if (!blinkSkip && (state.mode === 'playing' || state.mode === 'paused' || state.mode === 'upgrade')) {
+      drawHero(player.x, player.y, player.facing, player.stepPhase, 1, false, player.isLasering);
+    }
+    drawEffects();
+    ctx.restore();
+
+    if (state.mode === 'menu') {
+      renderCoverArt();
+      renderLobbyPreview();
+    }
+  }
+
+  let lastTime = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+    try {
+      update(dt);
+      render();
+    } catch (err) {
+      console.error('Error en ciclo de juego:', err);
+    }
+    requestAnimationFrame(loop);
+  }
+
+  function boot() {
+    resize();
+    resetGame();
+    state.mode = 'menu';
+    updateLobbyUI();
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+})();
+</script>
+</body>
+</html>
